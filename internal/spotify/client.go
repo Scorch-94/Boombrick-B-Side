@@ -225,6 +225,18 @@ func (h *Helper) SavePosition(ctx context.Context, id string, ms int64, finished
 	return h.call(ctx, http.MethodPost, fmt.Sprintf("/position?id=%s&ms=%d&finished=%s", url.QueryEscape(id), ms, f), nil)
 }
 
+// Search finds songs matching q, and the albums and artists of those songs.
+func (h *Helper) Search(ctx context.Context, q string) (Results, error) {
+	var r Results
+	return r, h.call(ctx, http.MethodGet, "/search?q="+url.QueryEscape(q), &r)
+}
+
+// Artist is the page of the artist at uri.
+func (h *Helper) Artist(ctx context.Context, uri string) (ArtistPage, error) {
+	var pg ArtistPage
+	return pg, h.call(ctx, http.MethodGet, "/artist?uri="+url.QueryEscape(uri), &pg)
+}
+
 func (h *Helper) call(ctx context.Context, method, path string, v any) error {
 	resp, err := h.do(ctx, method, path)
 	if err != nil {
