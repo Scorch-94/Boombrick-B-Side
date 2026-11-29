@@ -26,6 +26,10 @@ type Source interface {
 	// Shows and Episodes are the podcasts, as Playlists and Tracks.
 	Shows() ([]spotify.Show, bool, error)
 	Episodes(uri string) ([]spotify.Episode, bool, error)
+	// Search is what Spotify found for q, sent once typing pauses; Artist is
+	// an artist's page. Both answer as Tracks does.
+	Search(q string) (spotify.Results, bool, error)
+	Artist(uri string) (spotify.ArtistPage, bool, error)
 	Retry()
 	Login()
 	// LoginErr is why the last sign-in failed, until the next one starts.
