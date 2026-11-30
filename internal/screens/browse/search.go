@@ -70,7 +70,81 @@ type Search struct {
 	arts      []widgets.ArtSpec
 	list      views.Grid
 	msg       widgets.Wrapped
+	// filter is the kind of result shown, L2 and R2 going round them:
+	// searchAll, then songs, albums and artists. shown are the hits it
+	// shows, by index, and counts how many of each kind there are.
+	filter int
+	shown  []int
+	counts [searchFilters]int
+	labels [searchFilters]string // the filters' names with their counts, as last drawn
 }
+
+// The search's filters, in the order L2 and R2 go round them.
+const (
+	searchAll = iota
+	searchSongs
+	searchAlbums
+	searchArtists
+	searchFilters
+)
+
+var searchFilterNames = [searchFilters]string{"All", "Songs", "Albums", "Artists"}
+
+// kindOf is the hit kind filter f shows, or -1 for all.
+func kindOf(f int) int {
+	switch f {
+	case searchSongs:
+		return songHit
+	case searchAlbums:
+		return albumHit
+	case searchArtists:
+		return artistHit
+	}
+	return -1
+}
+
+// refilter lists the hits the filter shows, and counts each kind.
+func (s *Search) refilter() {
+	s.shown, s.counts = s.shown[:0], [searchFilters]int{}
+	want := kindOf(s.filter)
+	for i, h := range s.hits {
+		s.counts[searchAll]++
+		switch h.kind {
+		case songHit:
+			s.counts[searchSongs]++
+		case albumHit:
+			s.counts[searchAlbums]++
+		case artistHit:
+			s.counts[searchArtists]++
+		}
+		if want < 0 || h.kind == want {
+			s.shown = append(s.shown, i)
+		}
+	}
+	for f := range s.labels {
+		s.labels[f] = searchFilterNames[f] + " " + strconv.Itoa(s.counts[f])
+	}
+	s.list = views.Grid{Cols: 1, CellW: searchResW, CellH: searchRowH, Pad: pad, ViewH: contentBot - searchListTop}
+	s.list.SetCount(len(s.shown))
+	if len(s.shown) == 0 && s.onResults {
+		s.onResults = false
+		s.kb.SetActive(true, time.Time{})
+	}
+	if !s.onResults {
+		s.list.SetActive(false, time.Time{})
+	} else {
+		s.list.SetActive(true, time.Time{})
+	}
+}
+
+// cycle moves the filter by step, round from Artists to All and back.
+func (s *Search) cycle(step int) {
+	s.filter = (s.filter + step + searchFilters) % searchFilters
+	s.refilter()
+}
+
+// focused is the hit focused in the results.
+func (s *Search) focused() hit { return s.hits[s.shown[s.list.Focus()]] }
 
 // searchKeys are the folded names searched: an artist's name, an album's
 // title and artist, a song's title, artist and album.
@@ -153,15 +227,7 @@ func (s *Search) find() {
 	for i := range s.rows {
 		s.rows[i].Art = &s.arts[i]
 	}
-	s.list = views.Grid{Cols: 1, CellW: searchResW, CellH: searchRowH, Pad: pad, ViewH: contentBot - searchListTop}
-	s.list.SetCount(len(s.hits))
-	if len(s.hits) == 0 && s.onResults {
-		s.onResults = false
-		s.kb.SetActive(true, time.Time{})
-	}
-	if !s.onResults {
-		s.list.SetActive(false, time.Time{})
-	}
+	s.refilter()
 }
 
 // hitRow is h's row: its name, what it is, and its art.
@@ -189,6 +255,14 @@ func hitRow(h hit) (widgets.Row, widgets.ArtSpec) {
 func (s *Search) Handle(ev input.Event, now time.Time) bool {
 	if ev.Kind == input.Release {
 		return false
+	}
+	if ev.Kind == input.Press && (ev.Button == input.L2 || ev.Button == input.R2) {
+		step := 1
+		if ev.Button == input.L2 {
+			step = -1
+		}
+		s.cycle(step)
+		return true
 	}
 	if s.onResults {
 		return s.handleResults(ev, now)
@@ -223,7 +297,7 @@ func (s *Search) Handle(ev input.Event, now time.Time) bool {
 // album, and queues any of them.
 func (s *Search) handleResults(ev input.Event, now time.Time) bool {
 	if ev.Kind == input.Press {
-		h := s.hits[s.list.Focus()]
+		h := s.focused()
 		switch ev.Button {
 		case input.A:
 			switch h.kind {
@@ -315,7 +389,7 @@ func (s *Search) backspace() bool {
 }
 
 func (s *Search) toResults(now time.Time) bool {
-	if len(s.hits) == 0 {
+	if len(s.shown) == 0 {
 		return false
 	}
 	s.onResults = true
@@ -337,17 +411,16 @@ func (s *Search) Animating(now time.Time) bool { return s.kb.Animating(now) || s
 func (s *Search) Draw(u *ui.Context) {
 	widgets.DrawBackground(u, widgets.TabGround)
 	s.kb.Draw(u, searchKbX, searchKbY, s.query)
-	label := "RESULTS"
-	if n := len(s.hits); n > 0 {
-		label += " · " + strconv.Itoa(n)
-	}
-	u.Text(label, searchLabel, searchResX, searchKbY, theme.Ink3)
-	if len(s.hits) > 0 {
+	s.drawFilters(u)
+	if len(s.shown) > 0 {
 		s.drawResults(u)
 	} else {
 		msg := "Type to search your artists, albums and songs."
-		if strings.TrimSpace(s.query) != "" {
-			msg = "Nothing in your library matches “" + strings.TrimSpace(s.query) + "”"
+		if q := strings.TrimSpace(s.query); q != "" {
+			msg = "Nothing in your library matches “" + q + "”"
+			if s.filter != searchAll && len(s.hits) > 0 {
+				msg = "No " + strings.ToLower(searchFilterNames[s.filter]) + " match “" + q + "”. L2 and R2 change what's shown."
+			}
 		}
 		box := gfx.Rect{X: searchResX, Y: searchListTop, W: searchResW, H: contentBot - searchListTop}
 		lines := s.msg.Lines(u, msg, text.Body, box.W)
@@ -363,13 +436,45 @@ func (s *Search) Draw(u *ui.Context) {
 	widgets.HintBar(u, s.hints())
 }
 
+// drawFilters draws the filters over the results, the one shown in the
+// accent, underlined.
+func (s *Search) drawFilters(u *ui.Context) {
+	x := float32(searchResX)
+	labels, gap := s.labels[:], float32(22)
+	width := func() float32 {
+		w := gap * float32(len(labels)-1)
+		for _, l := range labels {
+			w += u.TextWidth(l, searchLabel)
+		}
+		return w
+	}
+	if width() > searchResW {
+		gap = 12 // many results: closer together
+		if width() > searchResW {
+			labels = searchFilterNames[:] // and then without their counts
+		}
+	}
+	for f, label := range labels {
+		col := theme.Ink3
+		if f == s.filter {
+			col = u.Accent.Color
+		}
+		w := u.Text(label, searchLabel, x, searchKbY, col)
+		if f == s.filter {
+			u.Fill(gfx.Rect{X: x, Y: searchKbY + u.LineHeight(searchLabel) + 2, W: w, H: 3}, col)
+		}
+		x += w + gap
+	}
+}
+
 func (s *Search) drawResults(u *ui.Context) {
 	playing := s.p.State().Track.Path
 	u.PushClip(screens.GlowArea)
 	s.list.Draw(u.Now, searchResX, searchListTop, func(i int, x, y, k float32) {
 		box := gfx.Rect{X: x, Y: y, W: searchResW, H: searchRowH}
-		r := s.rows[i]
-		r.Playing = s.hits[i].kind == songHit && s.hits[i].song.Path == playing
+		j := s.shown[i]
+		r := s.rows[j]
+		r.Playing = s.hits[j].kind == songHit && s.hits[j].song.Path == playing
 		widgets.RowGlow(u, box, widgets.RowRadius, k)
 		u.PushClip(screens.Below(searchListTop))
 		widgets.ListRow(u, r, box, k)
@@ -382,27 +487,28 @@ func (s *Search) drawResults(u *ui.Context) {
 // a song, an album or an artist.
 var (
 	searchTypingHints = []widgets.Hint{{Key: "A", Label: "Type"}, {Key: "B", Label: "Delete"}, {Key: "X", Label: "Space"},
-		{Key: "Y", Label: "To results"}}
-	searchAloneHints = []widgets.Hint{{Key: "A", Label: "Type"}, {Key: "B", Label: "Delete"}, {Key: "X", Label: "Space"}}
-	searchSongHints  = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"},
-		{Key: "B", Label: "Keyboard"}}
+		{Key: "Y", Label: "To results"}, {Key: "L2/R2", Label: "Filter"}}
+	searchAloneHints = []widgets.Hint{{Key: "A", Label: "Type"}, {Key: "B", Label: "Delete"}, {Key: "X", Label: "Space"},
+		{Key: "L2/R2", Label: "Filter"}}
+	searchSongHints = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"},
+		{Key: "B", Label: "Keyboard"}, {Key: "L2/R2", Label: "Filter"}}
 	searchAlbumHints = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "Y", Label: "Add to queue"},
-		{Key: "B", Label: "Keyboard"}}
+		{Key: "B", Label: "Keyboard"}, {Key: "L2/R2", Label: "Filter"}}
 	searchArtistHints = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "X", Label: "Shuffle"},
-		{Key: "Y", Label: "Add to queue"}, {Key: "B", Label: "Keyboard"}}
+		{Key: "Y", Label: "Queue"}, {Key: "B", Label: "Keyboard"}, {Key: "L2/R2", Label: "Filter"}}
 )
 
 func (s *Search) hints() []widgets.Hint {
 	switch {
 	case s.onResults:
-		switch s.hits[s.list.Focus()].kind {
+		switch s.focused().kind {
 		case artistHit:
 			return searchArtistHints
 		case albumHit:
 			return searchAlbumHints
 		}
 		return searchSongHints
-	case len(s.hits) > 0:
+	case len(s.shown) > 0:
 		return searchTypingHints
 	}
 	return searchAloneHints

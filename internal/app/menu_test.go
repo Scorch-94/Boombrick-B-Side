@@ -712,3 +712,14 @@ func TestGoToArtist(t *testing.T) {
 		t.Fatalf("toast %q", a.shell.toast)
 	}
 }
+
+// A function button set to Search opens the Library's search.
+func TestFunctionButtonSearch(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	a.opts.Prefs = switchPrefs{keys.FnF2: keys.FnSearch}
+	a.ix = library.NewIndex(nil)
+	a.dispatch(press(input.F2))
+	if _, ok := a.shell.top().(*browse.Search); !ok {
+		t.Fatalf("the top page is %T", a.shell.top())
+	}
+}

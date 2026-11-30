@@ -2,6 +2,11 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.12]
+
+- Library search: L2 and R2 go round what the results show: All, Songs, Albums, Artists, each with how many it found, from the keyboard or the results.
+- Function buttons: Search, which opens the Library's search, is a new action for F1, F2, both together and the double taps.
+
 ## [v0.7.11]
 
 - Function buttons: the Brick's two lit buttons, F1 and F2, now do what Settings → F1 button and F2 button set: nothing (as before), play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, step the sleep timer, screen off and on, add the song playing to a playlist, open Now Playing, go to the album of the song playing (your copy of a Spotify song's album, or an audiobook's chapters), shuffle all your songs (with the screen off too), step the playback speed of an audiobook or podcast, open the lyrics or the queue, go to the artist of the song playing, or lock and unlock the buttons for when the screen is off. In an audiobook, Next track and Previous track go by chapter. They work from any screen; with the screen off, those that act on the music do too. Settings → F1 + F2 together gives pressing both at once an action of its own; with one set, F1 and F2 alone act as they're let go rather than pressed, so a press of both doesn't do theirs too. Settings → F1 double tap and F2 double tap give tapping a button twice an action of its own; with one set, a single tap waits a moment (0.3 s) to be sure no second is coming.

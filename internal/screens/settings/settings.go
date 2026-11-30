@@ -190,6 +190,7 @@ var fnActions = []choice{
 	{"Queue", "", keys.FnQueue},
 	{"Go to artist", "", keys.FnArtist},
 	{"Lock / unlock", "", keys.FnLock},
+	{"Search", "", keys.FnSearch},
 }
 
 // fnIndex is the index in fnActions of the action key keeps.

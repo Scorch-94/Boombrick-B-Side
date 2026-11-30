@@ -311,4 +311,5 @@ const (
 	FnQueue      = "queue"
 	FnArtist     = "artist"
 	FnLock       = "lock"
+	FnSearch     = "search"
 )

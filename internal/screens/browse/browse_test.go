@@ -773,3 +773,43 @@ func TestLibraryAlbumsWithArt(t *testing.T) {
 	}
 	uitest.Golden(t, "library-albums-art", off.Image())
 }
+
+// R2 goes round All, Songs, Albums and Artists, and L2 back; each shows its
+// kind alone, from the keyboard or the results.
+func TestSearchFilters(t *testing.T) {
+	s := NewSearch(&fakeNav{}, &fakePlayer{}, sampleIndex())
+	typeQuery(s, "odalys")
+	kinds := func() []int {
+		var out []int
+		for _, i := range s.shown {
+			out = append(out, s.hits[i].kind)
+		}
+		return out
+	}
+	if len(s.shown) != 8 || s.labels[searchAll] != "All 8" || s.labels[searchSongs] != "Songs 5" {
+		t.Fatalf("all: %v, labels %v", kinds(), s.labels)
+	}
+	s.Handle(press(input.R2), t0)
+	if got := kinds(); s.filter != searchSongs || !slices.Equal(got, []int{songHit, songHit, songHit, songHit, songHit}) {
+		t.Fatalf("songs: %v", got)
+	}
+	s.Handle(press(input.Y), t0) // to the results
+	s.Handle(press(input.R2), t0)
+	if got := kinds(); s.filter != searchAlbums || !slices.Equal(got, []int{albumHit, albumHit}) || !s.onResults {
+		t.Fatalf("albums: %v, on results %v", got, s.onResults)
+	}
+	s.Handle(press(input.A), t0)
+	s.Handle(press(input.R2), t0)
+	if got := kinds(); s.filter != searchArtists || !slices.Equal(got, []int{artistHit}) {
+		t.Fatalf("artists: %v", got)
+	}
+	uitest.Golden(t, "library-search-artists", render(t, s, t0.Add(anim.Focus)))
+	s.Handle(press(input.R2), t0)
+	if s.filter != searchAll {
+		t.Fatal("R2 from Artists didn't go round to All")
+	}
+	s.Handle(press(input.L2), t0)
+	if s.filter != searchArtists {
+		t.Fatal("L2 from All didn't go back to Artists")
+	}
+}

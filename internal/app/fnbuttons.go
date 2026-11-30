@@ -152,7 +152,7 @@ func (a *App) function(action string) {
 		return
 	}
 	p := a.opts.Player
-	if p == nil && action != keys.FnScreen && action != keys.FnLock {
+	if p == nil && action != keys.FnScreen && action != keys.FnLock && action != keys.FnSearch {
 		return
 	}
 	switch action {
@@ -208,6 +208,10 @@ func (a *App) function(action string) {
 		a.goToAlbum(p.State())
 	case keys.FnArtist:
 		a.goToArtist(p.State())
+	case keys.FnSearch:
+		if a.ix != nil {
+			a.openOn(widgets.TabLibrary, browse.NewSearch(a, a.player, a.ix))
+		}
 	case keys.FnSpeed:
 		s := p.State()
 		if !s.Queued || !audiobooks.Spoken(s.Track) || a.opts.Prefs == nil {
