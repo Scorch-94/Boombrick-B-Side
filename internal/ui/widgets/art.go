@@ -115,6 +115,17 @@ func Art(u *ui.Context, spec ArtSpec, size int, radius float64, box gfx.Rect) {
 	}
 }
 
+// IconGlyph, before an icon's name, makes an ArtSpec's glyph that icon:
+// "icon:clock".
+const IconGlyph = "icon:"
+
+// IconArt is generated art for title with the icon name on it, large.
+func IconArt(title, name string) ArtSpec {
+	s := SpecFor(title)
+	s.Variant, s.Glyph = 2, IconGlyph+name
+	return s
+}
+
 // artGlyph renders the letter for variant 2: Outfit at 90 % of the art size,
 // 10 % from the left, in a line box that ends 6 % below the art.
 // Liked Songs uses a heart icon instead of ♥, and Shuffle all songs the
@@ -126,6 +137,14 @@ func artGlyph(u *ui.Context, glyph string, size int) (*image.NRGBA, int, int) {
 	if glyph == "⇄" { // large and centred: the card is the shuffle button
 		hs := int(0.6 * s)
 		img, err := icons.Rasterize("shufflebold", hs, 0.065*float64(hs), false) // as 1.6 of the icon's 24
+		if err != nil {
+			return nil, 0, 0
+		}
+		return img, (size - hs) / 2, (size - hs) / 2
+	}
+	if name, ok := strings.CutPrefix(glyph, IconGlyph); ok { // an icon, large and centred, as Stats' cards have
+		hs := int(0.5 * s)
+		img, err := icons.Rasterize(name, hs, 0.07*float64(hs), false)
 		if err != nil {
 			return nil, 0, 0
 		}

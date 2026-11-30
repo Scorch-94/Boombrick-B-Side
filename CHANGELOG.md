@@ -4,6 +4,7 @@ All notable changes to Boombrick. Versions match the release tags.
 
 ## [v0.7.10]
 
+- Home: a Stats row. Music played (the time you've actually listened, counted from now on), songs played, your listening streak in days, your top artist and top song with their plays, then your library: its length in hours, and how many songs, albums, artists, genres and playlists it holds, and audiobooks finished. Each is a card with an icon. Stats is in Settings → Home sections, after Most played.
 - Times of an hour or more show the hours: 1:15:12 rather than 75:12, on Now Playing, in song lists, the queue and an audiobook's chapters.
 - One place for where you are: picking something up from Home's Continue listening, the Podcasts tab, a show's page or the Audiobooks tab now always carries on from the same place. Something already loaded in the player, playing or paused, carries on from where the player is, rather than going back to the place last saved. An audiobook's place is read as kept at the moment you press A, not as it was when the row was drawn. A podcast episode's place is put in every list on the Brick as soon as it's kept (its show's page, Your Episodes and Continue listening, which it moves to the top of, or leaves once finished), before Spotify hears of it and even offline.
 

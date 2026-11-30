@@ -958,3 +958,18 @@ func TestSongsRowEmpty(t *testing.T) {
 	rows := append([]fixture.Row{row}, fixture.Home()[1:]...)
 	uitest.Golden(t, "home-played-empty", render(t, New(rows), time.Unix(1000, 0)))
 }
+
+// Stats' cards: a number over what it counts, on an icon.
+func TestStatsRowLooks(t *testing.T) {
+	row, ok := StatsRow("Your listening and library", []Stat{
+		{Value: "312 hr", Label: "Music played", Icon: "headphones"},
+		{Value: "4,210", Label: "Songs played", Icon: "play"},
+		{Value: "12 days", Label: "Listening streak", Icon: "check"},
+		{Value: "Odalys", Label: "Top artist · 420 plays", Icon: "user"},
+	})
+	if !ok || len(row.Items) != 4 || row.Title != "Stats" {
+		t.Fatalf("row %+v", row)
+	}
+	rows := append([]fixture.Row{row}, fixture.Home()[1:]...)
+	uitest.Golden(t, "home-stats", render(t, New(rows), time.Unix(1000, 0)))
+}

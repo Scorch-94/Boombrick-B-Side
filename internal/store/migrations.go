@@ -192,6 +192,12 @@ var migrations = []string{
 	) WITHOUT ROWID;
 	CREATE INDEX plays_last ON plays (last);
 	CREATE INDEX plays_count ON plays (count, last)`,
+	// Music listened to, by day, for Home's Stats: the day as 2006-01-02 in
+	// local time, and the time heard that day.
+	`CREATE TABLE listening (
+		day TEXT PRIMARY KEY,
+		ms  INTEGER NOT NULL
+	) WITHOUT ROWID`,
 }
 
 func migrate(db *sql.DB) error {

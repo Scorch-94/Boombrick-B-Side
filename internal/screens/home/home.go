@@ -354,6 +354,24 @@ func SongsRow(title, meta string, songs []player.Track, play func(songs []player
 	return fixture.Row{Title: title, Meta: meta, Cards: true, Items: items}, true
 }
 
+// Stat is one of Stats' cards: a number, what it counts, and an icon.
+type Stat struct {
+	Value, Label, Icon string
+}
+
+// StatsRow is Home's Stats: a card for each stat, the number large over
+// what it counts. The cards only say: A does nothing on them.
+func StatsRow(meta string, stats []Stat) (fixture.Row, bool) {
+	if len(stats) == 0 {
+		return fixture.Row{}, false
+	}
+	items := make([]fixture.Item, len(stats))
+	for i, s := range stats {
+		items[i] = fixture.Item{Title: s.Value, Subtitle: s.Label, Art: widgets.IconArt(s.Label, s.Icon), Note: true}
+	}
+	return fixture.Row{Title: "Stats", Meta: meta, Cards: true, Items: items}, true
+}
+
 // SpotifyRow is Spotify playlists: Liked Songs, then the user's playlists,
 // as kept from the last time the Spotify tab asked. A card opens its page
 // with open, and imports it with imp, which may be nil. It reports false when

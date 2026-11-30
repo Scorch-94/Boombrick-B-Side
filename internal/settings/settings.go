@@ -42,6 +42,7 @@ const (
 	HomeRecent    = "home.recent"
 	HomePlayed    = "home.recently_played"
 	HomeMost      = "home.most_played"
+	HomeStats     = "home.stats"
 	// HomeOrder is the order of Home's sections: their keys, comma
 	// separated. See Order.
 	HomeOrder = "home.order"
@@ -90,6 +91,7 @@ var Defaults = map[string]string{
 	HomeBooks:        "true",
 	HomePlayed:       "true",
 	HomeMost:         "true",
+	HomeStats:        "true",
 	HomeRandom:       "true",
 	HomeShuffle:      "true",
 	HomePlaylists:    "true",
@@ -245,7 +247,7 @@ func (s *Settings) flush() {
 // HomeSections are Home's sections' keys in their first order, top to bottom.
 // Podcast episodes go with Continue listening, so have no place of their
 // own.
-var HomeSections = []string{HomeContinue, HomePlayed, HomeMost, HomeShuffle, HomeRandom, HomePlaylists, HomeSpotify, HomeReleases,
+var HomeSections = []string{HomeContinue, HomePlayed, HomeMost, HomeStats, HomeShuffle, HomeRandom, HomePlaylists, HomeSpotify, HomeReleases,
 	HomePodcasts, HomeRadio, HomeRecent}
 
 // Order is Home's sections in the order saved, a HomeOrder value. Keys it

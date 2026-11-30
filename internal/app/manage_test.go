@@ -4,7 +4,9 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/ujjwal313/boombrick/internal/history"
 	"github.com/ujjwal313/boombrick/internal/library"
@@ -115,5 +117,34 @@ func TestPlayedRow(t *testing.T) {
 	}
 	if _, ok := (&App{ix: ix, opts: Options{Log: slog.New(slog.DiscardHandler)}}).playedRow("x", "", true); ok {
 		t.Fatal("a row with no history")
+	}
+}
+
+func (h fakeHistory) Stats(time.Time) (history.Stats, error) {
+	return history.Stats{Listened: 75 * time.Minute, Plays: 1234, Songs: 300, TopArtist: "Odalys", TopPlays: 42,
+		TopSong: player.Track{Title: "Rust"}, SongPlays: 12, Streak: 5}, nil
+}
+
+// Stats has the history's numbers, then the library's.
+func TestStatsRow(t *testing.T) {
+	ix := library.NewIndex([]library.Album{{Title: "Copper Season", Artist: "Odalys", Tracks: []library.Track{
+		{Path: "/m/1.flac", Title: "Rust", Artist: "Odalys", Duration: 2 * time.Hour},
+		{Path: "/m/2.flac", Title: "Ember", Artist: "Odalys", Duration: 30 * time.Minute}}}})
+	a := &App{ix: ix, opts: Options{History: fakeHistory{}, Log: slog.New(slog.DiscardHandler)}}
+	row, ok := a.statsRow(time.Now())
+	if !ok {
+		t.Fatal("no row")
+	}
+	var got []string
+	for _, it := range row.Items {
+		got = append(got, it.Title+" "+it.Subtitle)
+		if !it.Note || it.Play != nil {
+			t.Fatalf("a card that does something: %+v", it)
+		}
+	}
+	want := []string{"1 hr Music played", "1,234 Songs played", "5 days Listening streak", "Odalys Top artist · 42 plays",
+		"Rust Top song · 12 plays", "2 hr Of music in your library", "2 Songs", "1 Albums", "1 Artists", "0 Genres", "0 Playlists"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("stats\n%q\nwant\n%q", got, want)
 	}
 }

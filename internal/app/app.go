@@ -954,6 +954,9 @@ func (a *App) showHome(progress []resume.Progress) {
 		keys.HomeMost: func() (fixture.Row, bool) {
 			return a.playedRow("Most played", "Your most played songs", true)
 		},
+		keys.HomeStats: func() (fixture.Row, bool) {
+			return a.statsRow(time.Now())
+		},
 		keys.HomeShuffle: func() (fixture.Row, bool) {
 			play := func() { browse.ShuffleAll(a.player, a.ix) }
 			queue := func() {
@@ -1057,7 +1060,8 @@ func (a *App) homeSections() []settingsscreen.Integration {
 	if a.opts.History != nil {
 		ins = append(ins,
 			settingsscreen.Integration{Key: keys.HomePlayed, Name: "Recently played", Icon: "clock", About: "The songs you played last"},
-			settingsscreen.Integration{Key: keys.HomeMost, Name: "Most played", Icon: "heart", About: "The songs you play most"})
+			settingsscreen.Integration{Key: keys.HomeMost, Name: "Most played", Icon: "heart", About: "The songs you play most"},
+			settingsscreen.Integration{Key: keys.HomeStats, Name: "Stats", Icon: "sliders", About: "Time listened, your library, top artist and more"})
 	}
 	ins = append(ins,
 		settingsscreen.Integration{Key: keys.HomeShuffle, Name: "Shuffle all songs", Icon: "shuffle",
@@ -1643,6 +1647,7 @@ func (a *App) startedBooks() []home.Started {
 type History interface {
 	Recent(n int) ([]history.Play, error)
 	Most(n int) ([]history.Play, error)
+	Stats(now time.Time) (history.Stats, error)
 }
 
 // playedSongs is how many songs Recently played and Most played show.
@@ -1689,4 +1694,81 @@ func (a *App) playedRow(title, meta string, most bool) (fixture.Row, bool) {
 		a.Toast(screens.AddedToQueue)
 	}
 	return home.SongsRow(title, meta, songs, play, queue)
+}
+
+// statsRow is Home's Stats: what's been listened to, as the history has it,
+// and what the library holds.
+func (a *App) statsRow(now time.Time) (fixture.Row, bool) {
+	if a.opts.History == nil || a.ix == nil {
+		return fixture.Row{}, false
+	}
+	st, err := a.opts.History.Stats(now)
+	if err != nil {
+		a.opts.Log.Warn("stats", "err", err)
+		return fixture.Row{}, false
+	}
+	var length time.Duration
+	for _, t := range a.ix.Songs {
+		length += t.Duration
+	}
+	stats := []home.Stat{
+		{Value: hoursText(st.Listened), Label: "Music played", Icon: "headphones"},
+		{Value: screens.Count(st.Plays), Label: "Songs played", Icon: "play"},
+	}
+	if st.Streak > 0 {
+		stats = append(stats, home.Stat{Value: plural(st.Streak, "1 day", screens.Count(st.Streak)+" days"),
+			Label: "Listening streak", Icon: "check"})
+	}
+	if st.TopArtist != "" {
+		stats = append(stats, home.Stat{Value: st.TopArtist, Label: "Top artist · " + plural(st.TopPlays, "1 play", screens.Count(st.TopPlays)+" plays"), Icon: "user"})
+	}
+	if st.SongPlays > 0 {
+		stats = append(stats, home.Stat{Value: st.TopSong.Title, Label: "Top song · " + plural(st.SongPlays, "1 play", screens.Count(st.SongPlays)+" plays"), Icon: "heart"})
+	}
+	stats = append(stats,
+		home.Stat{Value: hoursText(length), Label: "Of music in your library", Icon: "clock"},
+		home.Stat{Value: screens.Count(len(a.ix.Songs)), Label: "Songs", Icon: "music"},
+		home.Stat{Value: screens.Count(len(a.ix.Albums)), Label: "Albums", Icon: "circleplay"},
+		home.Stat{Value: screens.Count(len(a.ix.Artists)), Label: "Artists", Icon: "user"},
+		home.Stat{Value: screens.Count(len(a.ix.Genres)), Label: "Genres", Icon: "sliders"},
+		home.Stat{Value: screens.Count(len(a.ix.Playlists)), Label: "Playlists", Icon: "stream"},
+	)
+	if n := a.booksFinished(); n > 0 {
+		stats = append(stats, home.Stat{Value: screens.Count(n), Label: plural(n, "Audiobook finished", "Audiobooks finished"), Icon: "circlecheck"})
+	}
+	return home.StatsRow("Your listening and library", stats)
+}
+
+// plural is one when n is 1, else many.
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// hoursText is a long time as Stats shows it: "45 min", "12 hr", "1,204 hr".
+func hoursText(d time.Duration) string {
+	if d < time.Hour {
+		return strconv.Itoa(int(d/time.Minute)) + " min"
+	}
+	return screens.Count(int(d/time.Hour)) + " hr"
+}
+
+// booksFinished is how many audiobooks have been heard to the end.
+func (a *App) booksFinished() int {
+	if a.opts.Audiobooks == nil {
+		return 0
+	}
+	places, err := a.opts.Audiobooks.All()
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, pl := range places {
+		if pl.Finished {
+			n++
+		}
+	}
+	return n
 }

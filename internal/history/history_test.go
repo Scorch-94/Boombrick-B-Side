@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -120,5 +121,62 @@ func TestCounter(t *testing.T) {
 	step(time.Second)
 	if counts != 3 {
 		t.Fatal("30 s of a long song didn't count")
+	}
+}
+
+func TestStats(t *testing.T) {
+	h := open(t)
+	now := time.Date(2026, 11, 30, 9, 0, 0, 0, time.Local)
+	if s, err := h.Stats(now); err != nil || s != (Stats{}) {
+		t.Fatalf("empty: %+v, %v", s, err)
+	}
+	for _, d := range []int{0, 1, 2, 4} { // today, the two days before, and a gap
+		h.Listened(now.AddDate(0, 0, -d), 10*time.Minute)
+	}
+	h.Listened(now, 5*time.Minute)
+	rust := player.Track{Path: "/m/rust.flac", Title: "Rust", Artist: "Odalys"}
+	h.Add(rust, now)
+	h.Add(rust, now)
+	h.Add(player.Track{Path: "/m/ember.flac", Title: "Ember", Artist: "Odalys"}, now)
+	h.Add(player.Track{Path: "/m/x.flac", Title: "X", Artist: "Mara"}, now)
+	s, err := h.Stats(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Stats{Listened: 45 * time.Minute, Plays: 4, Songs: 3, TopArtist: "Odalys", TopPlays: 3, SongPlays: 2, Streak: 3}
+	got := s
+	got.TopSong = player.Track{}
+	if got != want || s.TopSong.Title != "Rust" {
+		t.Fatalf("stats %+v", s)
+	}
+	// Nothing yet today: the streak runs to yesterday.
+	if s, _ := h.Stats(now.AddDate(0, 0, 1)); s.Streak != 3 {
+		t.Fatalf("tomorrow's streak %d", s.Streak)
+	}
+	if s, _ := h.Stats(now.AddDate(0, 0, 2)); s.Streak != 0 {
+		t.Fatalf("a day missed: streak %d", s.Streak)
+	}
+}
+
+// Watch writes the time heard, by day.
+func TestWatchKeepsListening(t *testing.T) {
+	h := open(t)
+	start := time.Now()
+	s := player.State{Queued: true, Playing: true, Track: player.Track{Path: "/m/a.flac"}, Duration: time.Hour}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		Watch(ctx, func() player.State {
+			st := s
+			st.Elapsed = time.Since(start).Truncate(time.Second)
+			return st
+		}, h, nil, nil, nil)
+		close(done)
+	}()
+	time.Sleep(3500 * time.Millisecond)
+	cancel()
+	<-done
+	if st, _ := h.Stats(time.Now()); st.Listened < 2*time.Second || st.Listened > 4*time.Second || st.Streak != 1 {
+		t.Fatalf("listened %v, streak %d", st.Listened, st.Streak)
 	}
 }

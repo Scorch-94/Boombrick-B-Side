@@ -91,6 +91,72 @@ func (h *History) Forget(path string) error {
 	return err
 }
 
+// Listened adds d of music heard on day, in local time.
+func (h *History) Listened(day time.Time, d time.Duration) error {
+	if d <= 0 {
+		return nil
+	}
+	_, err := h.db.Exec(`INSERT INTO listening (day, ms) VALUES (?, ?)
+		ON CONFLICT (day) DO UPDATE SET ms = ms + excluded.ms`, day.Format(time.DateOnly), d.Milliseconds())
+	return err
+}
+
+// Stats is what the history says, for Home's Stats.
+type Stats struct {
+	Listened  time.Duration // music heard, in all
+	Plays     int           // songs played, counting each time
+	Songs     int           // different songs played
+	TopArtist string        // the artist played most, and how many times
+	TopPlays  int
+	TopSong   player.Track // the song played most, and how many times
+	SongPlays int
+	Streak    int // days in a row with music, up to today or yesterday
+}
+
+// Stats reads the history's stats, the streak as of now.
+func (h *History) Stats(now time.Time) (Stats, error) {
+	var s Stats
+	var ms int64
+	if err := h.db.QueryRow(`SELECT COALESCE(SUM(ms), 0) FROM listening`).Scan(&ms); err != nil {
+		return s, err
+	}
+	s.Listened = time.Duration(ms) * time.Millisecond
+	if err := h.db.QueryRow(`SELECT COALESCE(SUM(count), 0), COUNT(*) FROM plays`).Scan(&s.Plays, &s.Songs); err != nil {
+		return s, err
+	}
+	err := h.db.QueryRow(`SELECT artist, SUM(count) AS n FROM plays WHERE artist != '' GROUP BY artist
+		ORDER BY n DESC, MAX(last) DESC LIMIT 1`).Scan(&s.TopArtist, &s.TopPlays)
+	if err != nil && err != sql.ErrNoRows {
+		return s, err
+	}
+	if most, err := h.Most(1); err != nil {
+		return s, err
+	} else if len(most) == 1 {
+		s.TopSong, s.SongPlays = most[0].Track, most[0].Count
+	}
+	rows, err := h.db.Query(`SELECT day FROM listening WHERE ms > 0 ORDER BY day DESC LIMIT 400`)
+	if err != nil {
+		return s, err
+	}
+	defer rows.Close()
+	want := now
+	for first := true; rows.Next(); first = false {
+		var day string
+		if err := rows.Scan(&day); err != nil {
+			return s, err
+		}
+		if first && day != want.Format(time.DateOnly) {
+			want = want.AddDate(0, 0, -1) // nothing yet today: the streak runs to yesterday
+		}
+		if day != want.Format(time.DateOnly) {
+			break
+		}
+		s.Streak++
+		want = want.AddDate(0, 0, -1)
+	}
+	return s, rows.Err()
+}
+
 // heard is how much of a song counts as a play: half of it, or 30 seconds
 // of a longer one, as scrobblers count.
 func heard(length time.Duration) time.Duration {
@@ -98,6 +164,14 @@ func heard(length time.Duration) time.Duration {
 		return 30 * time.Second
 	}
 	return min(length/2, 30*time.Second)
+}
+
+// flushEvery is how much listening is gathered before it's written.
+const flushEvery = 30 * time.Second
+
+// listener keeps the time listened. *History is one.
+type listener interface {
+	Listened(day time.Time, d time.Duration) error
 }
 
 // adder counts plays. *History is one.
@@ -122,12 +196,35 @@ func Watch(ctx context.Context, state func() player.State, h adder, spoken func(
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
 	var c counter
+	var pending time.Duration // heard since the last write
+	var day time.Time
+	flush := func() {
+		if l, ok := h.(listener); ok && pending > 0 {
+			if err := l.Listened(day, pending); err != nil && log != nil {
+				log.Warn("listening time", "err", err)
+			}
+		}
+		pending = 0
+	}
+	defer flush()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case now := <-t.C:
-			if s := state(); c.look(s, spoken) {
+			if pending > 0 && (now.Format(time.DateOnly) != day.Format(time.DateOnly) || pending >= flushEvery) {
+				flush()
+			}
+			before := c.heard
+			s := state()
+			counted := c.look(s, spoken)
+			if c.heard > before {
+				if pending == 0 {
+					day = now
+				}
+				pending += c.heard - before
+			}
+			if counted {
 				if err := h.Add(s.Track, now); err != nil {
 					if log != nil {
 						log.Warn("play history", "err", err)
