@@ -684,34 +684,51 @@ func TestClockSetting(t *testing.T) {
 	}
 }
 
-// With function buttons, F1 and F2 each take an action, chosen with Left
-// and Right, and Lock buttons switches.
-func TestFunctionButtonRows(t *testing.T) {
+// With function buttons, Function keys opens a page with a tab for F1, F2
+// and both together, L1 and R1 going between them; each row takes an action,
+// chosen with Left and Right. Lock buttons switches, on the main list.
+func TestFunctionKeysPage(t *testing.T) {
 	e := &env{prefs: prefs{}, p: &fakePlayer{}, space: &fakeSpace{}}
 	e.s = New(Options{Prefs: e.prefs, Player: e.p, Version: "0.4.0", Device: "TrimUI Brick", FunctionButtons: true,
 		Card: func() (int64, int64, int64) { return 595 * gib / 10, 386 * gib / 10, 142 * gib / 10 }})
-	for e.s.focus != rowF1 {
+	for e.s.focus != rowFn {
 		if !e.s.Handle(press(input.Down), t0) {
-			t.Fatal("no F1 button row")
+			t.Fatal("no Function keys row")
 		}
 	}
-	if e.s.rows[rowF1].Value != "Nothing" {
-		t.Fatalf("F1 says %q", e.s.rows[rowF1].Value)
+	if e.s.rows[rowFn].Value != "None set" {
+		t.Fatalf("Function keys says %q", e.s.rows[rowFn].Value)
 	}
 	e.s.Handle(press(input.A), t0)
+	if e.s.fn == nil || !e.s.Claims(input.L1) || !e.s.Claims(input.R1) {
+		t.Fatal("the page didn't open, or doesn't keep L1 and R1")
+	}
+	uitest.Golden(t, "settings-fn", render(t, e, t0))
+	e.s.Handle(press(input.A), t0)
 	e.s.Handle(press(input.Right), t0)
-	render(t, e, t0) // the scroll sets out to bring the options in
-	uitest.Golden(t, "settings-f1", render(t, e, t0.Add(2*time.Second)))
+	uitest.Golden(t, "settings-fn-open", render(t, e, t0))
+	for range 19 { // to Search, on the last line
+		e.s.Handle(press(input.Right), t0)
+	}
+	uitest.Golden(t, "settings-fn-scrolled", render(t, e, t0))
+	for range 19 {
+		e.s.Handle(press(input.Left), t0)
+	}
 	if e.prefs.String(keys.FnF1) != keys.FnPlayPause || e.s.rows[rowF1].Value != "Play / pause" {
 		t.Fatalf("F1 set to %q, says %q", e.prefs.String(keys.FnF1), e.s.rows[rowF1].Value)
 	}
+	e.s.Handle(press(input.Down), t0) // folds, and goes to Double press
 	e.s.Handle(press(input.A), t0)
-	for _, want := range []int{rowF1Double, rowF2, rowF2Double, rowBoth} {
-		e.s.Handle(press(input.Down), t0)
-		if e.s.focus != want || e.s.rows[want].Value != "Nothing" {
-			t.Fatalf("Down went to %d, want %d", e.s.focus, want)
-		}
+	e.s.Handle(press(input.Right), t0)
+	e.s.Handle(press(input.Right), t0)
+	if e.prefs.String(keys.FnF1Double) != keys.FnNext {
+		t.Fatalf("F1 double set to %q", e.prefs.String(keys.FnF1Double))
 	}
+	e.s.Handle(press(input.R1), t0)
+	if e.s.fn.tab != 1 || e.s.fn.open || e.s.fn.row() != rowF2 {
+		t.Fatalf("R1 went to tab %d, row %d", e.s.fn.tab, e.s.fn.row())
+	}
+	e.s.Handle(press(input.R1), t0)
 	e.s.Handle(press(input.A), t0)
 	for range 9 {
 		e.s.Handle(press(input.Right), t0)
@@ -719,10 +736,21 @@ func TestFunctionButtonRows(t *testing.T) {
 	if e.prefs.String(keys.FnBoth) != keys.FnScreen {
 		t.Fatalf("F1 + F2 set to %q", e.prefs.String(keys.FnBoth))
 	}
-	e.s.Handle(press(input.A), t0)
+	if e.s.Handle(press(input.Down), t0) {
+		t.Fatal("F1 + F2 has a second row")
+	}
+	e.s.Handle(press(input.R1), t0)
+	if e.s.fn.tab != 0 {
+		t.Fatal("R1 on the last tab didn't wrap")
+	}
+	e.s.Back() // folds
+	e.s.Back() // closes the page
+	if e.s.fn != nil || e.s.rows[rowFn].Value != "3 set" {
+		t.Fatalf("after closing: page %v, says %q", e.s.fn != nil, e.s.rows[rowFn].Value)
+	}
 	e.s.Handle(press(input.Down), t0)
 	if e.s.focus != rowLock {
-		t.Fatalf("Down from F1 + F2 went to %d", e.s.focus)
+		t.Fatalf("Down from Function keys went to %d", e.s.focus)
 	}
 	e.s.Handle(press(input.A), t0)
 	if !e.prefs.Bool(keys.LockDark) || e.s.rows[rowLock].Value != "On" {

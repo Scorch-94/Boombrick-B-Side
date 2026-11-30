@@ -6,6 +6,7 @@ All notable changes to Boombrick. Versions match the release tags.
 
 - Library search: L2 and R2 go round what the results show: All, Songs, Albums, Artists, each with how many it found, from the keyboard or the results.
 - Function buttons: Search, which opens the Library's search, is a new action for F1, F2, both together and the double taps.
+- Settings: the five function button rows are now one, Function keys, which opens a page of their own. L1 and R1 go between its tabs, F1, F2 and F1 + F2; F1 and F2 each have Single press and Double press, and F1 + F2 has Pressed together. A opens a row's actions and Left and Right choose one, as before. The row says how many are set. Lock buttons with the screen off stays on the main list, under it.
 - Bluetooth devices: the quick menu (Menu) has a Bluetooth devices row, which lists the devices paired in NextUI, the one you used last first, with which is connected. A connects or disconnects one, trying three times before giving up; with Bluetooth off, A turns it on. Y looks again. It's the Bluetooth Reconnect tool, built in.
 - Function buttons: two more actions, Bluetooth devices, which opens the list, and Reconnect last device, which connects the device you used last (or, the first time, your first headphones or speaker), turning Bluetooth on if it's off. Reconnect works with the screen off too, and says how it went once the screen is on.
 

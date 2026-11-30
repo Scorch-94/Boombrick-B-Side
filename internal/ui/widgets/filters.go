@@ -53,9 +53,14 @@ func FiltersWidth(u *ui.Context, names, counts []string) float32 {
 // given, and R2, from (x, y), with filter active on its tinted pill. It
 // returns the row's width.
 func Filters(u *ui.Context, names, counts []string, active int, x, y float32) float32 {
+	return FiltersOn(u, "L2", "R2", names, counts, active, x, y)
+}
+
+// FiltersOn is Filters with other buttons to go between them, left and right.
+func FiltersOn(u *ui.Context, left, right string, names, counts []string, active int, x, y float32) float32 {
 	x0 := x
 	gy := y + (FiltersHeight-TabPill.Height)/2
-	x += KeyGlyph(u, "L2", x, gy, TabPill, theme.PaperA(0.45)) + 18
+	x += KeyGlyph(u, left, x, gy, TabPill, theme.PaperA(0.45)) + 18
 	for i, name := range names {
 		c := count(counts, i)
 		w := filterWidth(u, name, c)
@@ -74,6 +79,6 @@ func Filters(u *ui.Context, names, counts []string, active int, x, y float32) fl
 		x += w + 8
 	}
 	x += 10
-	x += KeyGlyph(u, "R2", x, gy, TabPill, theme.PaperA(0.45))
+	x += KeyGlyph(u, right, x, gy, TabPill, theme.PaperA(0.45))
 	return x - x0
 }

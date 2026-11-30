@@ -4,6 +4,7 @@ package settings
 
 import (
 	"github.com/ujjwal313/boombrick/internal/version"
+	"strconv"
 	"time"
 
 	"github.com/ujjwal313/boombrick/internal/platform/input"
@@ -85,7 +86,7 @@ type Options struct {
 	// row out. TabSwitched hears of each switch flipped.
 	Tabs        func() []Integration
 	TabSwitched func()
-	// FunctionButtons shows the F1 button, F2 button and Lock buttons rows,
+	// FunctionButtons shows the Function keys and Lock buttons rows,
 	// for a device with function buttons.
 	FunctionButtons bool
 	// Library is the library to manage on the Library page: its duplicates,
@@ -104,6 +105,7 @@ const (
 	rowLevelling
 	rowAlbums
 	rowClock
+	rowFn // Function keys, which opens their page
 	rowF1
 	rowF1Double
 	rowF2
@@ -212,6 +214,7 @@ type Screen struct {
 	storage      *storagePage      // non-nil while the Storage page is shown
 	integrations *integrationsPage // and the Integrations page
 	library      *libraryPage      // and the Library page
+	fn           *fnPage           // and the Function keys page
 	dialog       *confirm          // Update ready, while it is open
 	focus        int
 	k            [itemCount]anim.Value
@@ -261,11 +264,12 @@ func New(opts Options) *Screen {
 		rowLevelling:    {Icon: "sliders", Label: "Volume levelling"},
 		rowAlbums:       {Icon: "music", Label: "Album view"},
 		rowClock:        {Icon: "clock", Label: "Clock"},
-		rowF1:           {Icon: "circleplay", Label: "F1 button"},
-		rowF1Double:     {Icon: "circleplay", Label: "F1 double tap"},
-		rowF2:           {Icon: "circleplay", Label: "F2 button"},
-		rowF2Double:     {Icon: "circleplay", Label: "F2 double tap"},
-		rowBoth:         {Icon: "circleplay", Label: "F1 + F2 together"},
+		rowFn:           {Icon: "circleplay", Label: "Function keys", Chevron: true},
+		rowF1:           {Icon: "circleplay", Label: "Single press"},
+		rowF1Double:     {Icon: "circleplay", Label: "Double press"},
+		rowF2:           {Icon: "circleplay", Label: "Single press"},
+		rowF2Double:     {Icon: "circleplay", Label: "Double press"},
+		rowBoth:         {Icon: "circleplay", Label: "Pressed together"},
 		rowLock:         {Icon: "power", Label: "Lock buttons with the screen off"},
 		rowHome:         {Icon: "grip", Label: "Home sections", Chevron: true},
 		rowTabs:         {Icon: "blocks", Label: "Top tabs", Chevron: true},
@@ -293,7 +297,7 @@ func (s *Screen) Opened() {
 // reset puts the screen on the main page, focus on the first row shown,
 // nothing expanded.
 func (s *Screen) reset() {
-	s.storage, s.integrations, s.library, s.open, s.focus = nil, nil, nil, -1, 0
+	s.storage, s.integrations, s.library, s.fn, s.open, s.focus = nil, nil, nil, nil, -1, 0
 	for !s.shown(s.focus) {
 		s.focus++
 	}
@@ -324,6 +328,16 @@ func (s *Screen) readPrefs() {
 	s.rows[rowBoth].Value = fnActions[s.both].label
 	s.f1d, s.f2d = s.fnIndex(keys.FnF1Double), s.fnIndex(keys.FnF2Double)
 	s.rows[rowF1Double].Value, s.rows[rowF2Double].Value = fnActions[s.f1d].label, fnActions[s.f2d].label
+	set := 0
+	for _, i := range []int{s.f1, s.f1d, s.f2, s.f2d, s.both} {
+		if fnActions[i].value != keys.FnNone {
+			set++
+		}
+	}
+	s.rows[rowFn].Value = "None set"
+	if set > 0 {
+		s.rows[rowFn].Value = strconv.Itoa(set) + " set"
+	}
 	s.rows[rowLock].Value = onOff(s.opts.Prefs.Bool(keys.LockDark))
 	s.rows[rowLevelling].Value = onOff(s.opts.Prefs.Bool(keys.VolumeLevelling))
 	s.rows[rowPrefer].Value = onOff(s.opts.Prefs.Bool(keys.PreferDownloaded))
@@ -353,8 +367,10 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
-	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowLock:
+	case rowFn, rowLock:
 		return s.opts.FunctionButtons
+	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double:
+		return false // on the Function keys page
 	case rowStream:
 		return s.opts.Spotify != nil && s.on(keys.SpotifyOn)
 	case rowPrefer:
@@ -380,6 +396,9 @@ func (s *Screen) ShowsDownloads() bool { return s.opts.Downloader != nil }
 // Handle moves between the rows and pills, changes them with A and the
 // D-pad, and passes to the Storage page or the dialog while one is shown.
 func (s *Screen) Handle(ev input.Event, now time.Time) bool {
+	if s.fn != nil {
+		return s.fn.handle(s, ev, now)
+	}
 	if s.integrations != nil {
 		return s.integrations.handle(s, ev, now)
 	}
@@ -439,7 +458,9 @@ func (s *Screen) move(step int, now time.Time) bool {
 // opens Storage, switches levelling, or presses a card's pill.
 func (s *Screen) act(now time.Time) bool {
 	switch s.focus {
-	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock, rowF1, rowF2, rowBoth, rowF1Double, rowF2Double:
+	case rowFn:
+		s.fn = &fnPage{}
+	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock:
 		if s.open == s.focus {
 			s.open = -1
 		} else {
@@ -516,23 +537,6 @@ func (s *Screen) choose(step int) bool {
 		}
 		s.opts.Prefs.Set(keys.Clock, clocks[i].value)
 		s.readPrefs()
-	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double:
-		key, i := keys.FnF1, s.f1+step
-		switch s.open {
-		case rowF2:
-			key, i = keys.FnF2, s.f2+step
-		case rowBoth:
-			key, i = keys.FnBoth, s.both+step
-		case rowF1Double:
-			key, i = keys.FnF1Double, s.f1d+step
-		case rowF2Double:
-			key, i = keys.FnF2Double, s.f2d+step
-		}
-		if i < 0 || i >= len(fnActions) {
-			return false
-		}
-		s.opts.Prefs.Set(key, fnActions[i].value)
-		s.readPrefs()
 	case rowAlbums:
 		i := s.albums + step
 		if i < 0 || i >= len(albumViews) {
@@ -554,6 +558,27 @@ func (s *Screen) choose(step int) bool {
 	default:
 		return false
 	}
+	return true
+}
+
+// chooseFn moves a function key row's action by step, applying it at once.
+func (s *Screen) chooseFn(row, step int) bool {
+	key, i := keys.FnF1, s.f1+step
+	switch row {
+	case rowF2:
+		key, i = keys.FnF2, s.f2+step
+	case rowBoth:
+		key, i = keys.FnBoth, s.both+step
+	case rowF1Double:
+		key, i = keys.FnF1Double, s.f1d+step
+	case rowF2Double:
+		key, i = keys.FnF2Double, s.f2d+step
+	}
+	if i < 0 || i >= len(fnActions) {
+		return false
+	}
+	s.opts.Prefs.Set(key, fnActions[i].value)
+	s.readPrefs()
 	return true
 }
 
@@ -598,6 +623,8 @@ func (s *Screen) sleepIndex() int {
 // or leaves the Storage or Integrations page, before B closes Settings.
 func (s *Screen) Back() bool {
 	switch {
+	case s.fn != nil:
+		return s.fn.back(s)
 	case s.integrations != nil && s.integrations.moving:
 		s.integrations.cancel(s, time.Now())
 		return true
@@ -621,6 +648,9 @@ func (s *Screen) Back() bool {
 // Claims keeps Start, Select and Menu while a dialog is open, so nothing
 // opens over it.
 func (s *Screen) Claims(b input.Button) bool {
+	if s.fn != nil && (b == input.L1 || b == input.R1) {
+		return true
+	}
 	open := s.dialog != nil || s.storage != nil && s.storage.dialog != nil || s.library != nil && s.library.dialog != nil
 	return open && (b == input.Start || b == input.Select || b == input.Menu)
 }
@@ -628,6 +658,9 @@ func (s *Screen) Claims(b input.Button) bool {
 // Animating reports whether focus, the scroll, a dialog or the Storage page
 // is moving.
 func (s *Screen) Animating(now time.Time) bool {
+	if s.fn != nil {
+		return false
+	}
 	if s.integrations != nil {
 		return s.integrations.animating(now)
 	}
@@ -651,7 +684,7 @@ func (s *Screen) Animating(now time.Time) bool {
 // Due is when the sleep timer's time left next changes after t, while its row
 // is shown.
 func (s *Screen) Due(t time.Time) (time.Time, bool) {
-	if s.storage != nil || s.integrations != nil || s.library != nil {
+	if s.storage != nil || s.integrations != nil || s.library != nil || s.fn != nil {
 		return time.Time{}, false
 	}
 	return screens.SleepDue(s.opts.Player.Sleep(), t)
@@ -663,6 +696,10 @@ func (s *Screen) Draw(u *ui.Context) {
 	u.Accent = theme.Fallback()
 	defer func() { u.Accent = acc }()
 	widgets.DrawBackground(u, widgets.FlatGround)
+	if s.fn != nil {
+		s.fn.draw(s, u)
+		return
+	}
 	if s.integrations != nil {
 		s.integrations.draw(s, u)
 		return
@@ -875,13 +912,13 @@ func (s *Screen) options(row int) (choices []choice, chosen int, about string, c
 	case rowClock:
 		return clocks, s.clock, "The time at the top left", 2
 	case rowF1:
-		return fnActions, s.f1, "The left lit button, from any screen", 3
+		return fnActions, s.f1, "F1, the left lit button, from any screen", 3
 	case rowF2:
-		return fnActions, s.f2, "The right lit button, from any screen", 3
+		return fnActions, s.f2, "F2, the right lit button, from any screen", 3
 	case rowF1Double:
-		return fnActions, s.f1d, "F1 tapped twice. F1 once then waits a moment to be sure", 3
+		return fnActions, s.f1d, "F1 tapped twice. A single press then waits a moment to be sure", 3
 	case rowF2Double:
-		return fnActions, s.f2d, "F2 tapped twice. F2 once then waits a moment to be sure", 3
+		return fnActions, s.f2d, "F2 tapped twice. A single press then waits a moment to be sure", 3
 	case rowBoth:
 		return fnActions, s.both, "Both pressed at once. F1 and F2 alone then act as they're let go", 3
 	}
@@ -949,7 +986,7 @@ func (s *Screen) hint() []widgets.Hint {
 	switch {
 	case k.open:
 		h = []widgets.Hint{{Key: "◀ ▶", Label: "Choose"}, {Key: "A", Label: "Done"}}
-	case k.item == rowStorage, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
+	case k.item == rowStorage, k.item == rowFn, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
 		h = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "B", Label: "Back"}}
 	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock:
 		h = []widgets.Hint{{Key: "A", Label: "Switch"}, {Key: "B", Label: "Back"}}
