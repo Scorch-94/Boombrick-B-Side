@@ -79,6 +79,9 @@ func StatusBar(u *ui.Context) {
 		wifiW = 22
 	}
 	total := wifiW
+	if s.Locked {
+		total += lockW + 22
+	}
 	var name string
 	var nameW float32
 	if s.Bluetooth != "" {
@@ -109,6 +112,10 @@ func StatusBar(u *ui.Context) {
 	}
 
 	x = right
+	if s.Locked {
+		u.Icon("lock", lockW, 2, false, x, (h-lockW)/2, theme.Paper)
+		x += lockW + 22
+	}
 	if s.Online {
 		u.Icon("wifi", 24, 2, false, x, (h-24)/2, theme.Paper)
 	} else {
@@ -127,6 +134,9 @@ func StatusBar(u *ui.Context) {
 		Battery(u, x+pw+8, (h-18)/2, s.Battery)
 	}
 }
+
+// lockW is the lock icon's size in the status bar.
+const lockW = 22
 
 // Battery draws the 34 x 18 battery glyph and its terminal, 40 px wide in all.
 func Battery(u *ui.Context, x, y float32, percent int) {

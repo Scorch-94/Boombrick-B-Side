@@ -751,6 +751,9 @@ func (a *App) Run() error {
 			a.ui.Status.Time = clockText(now, twelve)
 			a.dirty = true
 		}
+		if locked := a.locked(); locked != a.ui.Status.Locked {
+			a.ui.Status.Locked, a.dirty = locked, true
+		}
 		if a.powerHeld(now) {
 			continue // powering off
 		}

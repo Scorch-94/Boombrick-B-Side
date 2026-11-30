@@ -648,3 +648,17 @@ func TestGoToAlbum(t *testing.T) {
 		t.Fatalf("an album not in the library opened, toast %q", a.shell.toast)
 	}
 }
+
+// The status bar's lock follows Lock buttons with the screen off.
+func TestLockShowsInTheStatusBar(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	p := switchPrefs{}
+	a.opts.Prefs = p
+	if a.locked() {
+		t.Fatal("locked by default")
+	}
+	p[keys.LockDark] = "true"
+	if !a.locked() {
+		t.Fatal("not locked once switched on")
+	}
+}

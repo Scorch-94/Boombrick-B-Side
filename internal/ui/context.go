@@ -28,6 +28,7 @@ type Status struct {
 	Online     bool
 	Bluetooth  string
 	Battery    int
+	Locked     bool // the buttons are locked with the screen off: a lock shows first on the right
 }
 
 // TabRow is the state of the tab row, which every screen draws alike: the

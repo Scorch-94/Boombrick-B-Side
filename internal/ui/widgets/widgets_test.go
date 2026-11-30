@@ -610,3 +610,11 @@ func TestVolumePill(t *testing.T) {
 	VolumePill(u, 14, 1)
 	uitest.Golden(t, "volume-pill", off.Image())
 }
+
+// Locked, a lock shows first among the right-hand items.
+func TestStatusBarLocked(t *testing.T) {
+	u, off := uitest.NewContext(t, theme.DeviceW, int(StatusHeight*theme.Scale))
+	u.Status = ui.Status{Time: "21:07", NowPlaying: "Paper Lanterns", Online: true, Bluetooth: "Kite Buds", Battery: 78, Locked: true}
+	StatusBar(u)
+	uitest.Golden(t, "status-locked", off.Image())
+}

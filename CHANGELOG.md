@@ -5,7 +5,7 @@ All notable changes to Boombrick. Versions match the release tags.
 ## [v0.7.11]
 
 - Function buttons: the Brick's two lit buttons, F1 and F2, now do what Settings → F1 button and F2 button set: nothing (as before), play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, step the sleep timer, screen off and on, add the song playing to a playlist, open Now Playing, or go to the album of the song playing (your copy of a Spotify song's album, or an audiobook's chapters). They work from any screen; with the screen off, those that act on the music do too. Settings → F1 + F2 together gives pressing both at once an action of its own; with one set, F1 and F2 alone act as they're let go rather than pressed, so a press of both doesn't do theirs too.
-- Settings → Lock buttons with the screen off: switched on, no button does anything while the screen is off, so nothing skips or pauses in a pocket. Power turns the screen back on (Menu, on Knulli, where the firmware keeps Power), and Bluetooth headphone buttons work as ever.
+- Settings → Lock buttons with the screen off: switched on, no button does anything while the screen is off, so nothing skips or pauses in a pocket. Power turns the screen back on (Menu, on Knulli, where the firmware keeps Power), and Bluetooth headphone buttons work as ever. While it's on, a lock shows in the status bar, left of the Wi-Fi icon.
 - Bluetooth: after 30 seconds paused, Boombrick lets go of the sound output, and opens it afresh when you play on. Headphones that end their stream while it sits idle could otherwise come back silent after a long pause. Playing on after a long pause may take a moment longer to start, as the headphones pick up again.
 
 ## [v0.7.10]
