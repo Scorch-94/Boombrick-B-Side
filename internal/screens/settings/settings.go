@@ -85,6 +85,9 @@ type Options struct {
 	// row out. TabSwitched hears of each switch flipped.
 	Tabs        func() []Integration
 	TabSwitched func()
+	// FunctionButtons shows the F1 button, F2 button and Lock buttons rows,
+	// for a device with function buttons.
+	FunctionButtons bool
 	// Library is the library to manage on the Library page: its duplicates,
 	// and deleting songs; nil: no Library row.
 	Library Library
@@ -101,6 +104,9 @@ const (
 	rowLevelling
 	rowAlbums
 	rowClock
+	rowF1
+	rowF2
+	rowLock
 	rowHome
 	rowTabs
 	rowLibrary
@@ -160,6 +166,33 @@ var clocks = []choice{
 	{"12-hour", "2:30 PM", keys.Clock12},
 }
 
+// fnActions are the function buttons' options.
+var fnActions = []choice{
+	{"Nothing", "", keys.FnNone},
+	{"Play / pause", "", keys.FnPlayPause},
+	{"Next track", "", keys.FnNext},
+	{"Previous track", "", keys.FnPrev},
+	{"Back 30 s", "", keys.FnBack30},
+	{"Forward 30 s", "", keys.FnForward30},
+	{"Shuffle", "", keys.FnShuffle},
+	{"Repeat", "", keys.FnRepeat},
+	{"Sleep timer", "", keys.FnSleep},
+	{"Screen off", "", keys.FnScreen},
+	{"Add to playlist", "", keys.FnPlaylist},
+	{"Now Playing", "", keys.FnNowPlaying},
+}
+
+// fnIndex is the index in fnActions of the action key keeps.
+func (s *Screen) fnIndex(key string) int {
+	v := s.opts.Prefs.String(key)
+	for i, c := range fnActions {
+		if c.value == v {
+			return i
+		}
+	}
+	return 0
+}
+
 // Screen is Settings.
 type Screen struct {
 	opts         Options
@@ -176,19 +209,21 @@ type Screen struct {
 	quality      int // and Download quality's
 	albums       int // and Album view's
 	clock        int // and Clock's
-	sleeps       []choice
-	sleep        player.Sleep // the timer as its row last showed it
-	sleptAt      time.Time    // and when
-	card         [3]int64     // the SD card's numbers the storage row was written for
-	footer       string
-	tool         card
-	toolFor      toolState // what the Downloader card was written for
-	app          card
-	appFor       appState // and the Boombrick card
-	staging      bool     // an update was being staged when the card was written
-	account      card
-	acctFor      spotify.Status // what the Spotify card was written for
-	hints        map[hintKey][]widgets.Hint
+	f1, f2       int // and the function buttons'
+
+	sleeps  []choice
+	sleep   player.Sleep // the timer as its row last showed it
+	sleptAt time.Time    // and when
+	card    [3]int64     // the SD card's numbers the storage row was written for
+	footer  string
+	tool    card
+	toolFor toolState // what the Downloader card was written for
+	app     card
+	appFor  appState // and the Boombrick card
+	staging bool     // an update was being staged when the card was written
+	account card
+	acctFor spotify.Status // what the Spotify card was written for
+	hints   map[hintKey][]widgets.Hint
 	// The integrations' switches as last read: only this screen flips them, so
 	// they are read when it opens and when it flips one, not every frame.
 	switches map[string]bool
@@ -212,6 +247,9 @@ func New(opts Options) *Screen {
 		rowLevelling:    {Icon: "sliders", Label: "Volume levelling"},
 		rowAlbums:       {Icon: "music", Label: "Album view"},
 		rowClock:        {Icon: "clock", Label: "Clock"},
+		rowF1:           {Icon: "circleplay", Label: "F1 button"},
+		rowF2:           {Icon: "circleplay", Label: "F2 button"},
+		rowLock:         {Icon: "power", Label: "Lock buttons with the screen off"},
 		rowHome:         {Icon: "grip", Label: "Home sections", Chevron: true},
 		rowTabs:         {Icon: "blocks", Label: "Top tabs", Chevron: true},
 		rowLibrary:      {Icon: "folder", Label: "Library", Chevron: true},
@@ -264,6 +302,9 @@ func (s *Screen) readPrefs() {
 		s.clock = 1
 	}
 	s.rows[rowClock].Value = clocks[s.clock].label
+	s.f1, s.f2 = s.fnIndex(keys.FnF1), s.fnIndex(keys.FnF2)
+	s.rows[rowF1].Value, s.rows[rowF2].Value = fnActions[s.f1].label, fnActions[s.f2].label
+	s.rows[rowLock].Value = onOff(s.opts.Prefs.Bool(keys.LockDark))
 	s.rows[rowLevelling].Value = onOff(s.opts.Prefs.Bool(keys.VolumeLevelling))
 	s.rows[rowPrefer].Value = onOff(s.opts.Prefs.Bool(keys.PreferDownloaded))
 	for _, k := range []string{keys.SpotifyOn, keys.YouTubeOn} {
@@ -292,6 +333,8 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
+	case rowF1, rowF2, rowLock:
+		return s.opts.FunctionButtons
 	case rowStream:
 		return s.opts.Spotify != nil && s.on(keys.SpotifyOn)
 	case rowPrefer:
@@ -376,7 +419,7 @@ func (s *Screen) move(step int, now time.Time) bool {
 // opens Storage, switches levelling, or presses a card's pill.
 func (s *Screen) act(now time.Time) bool {
 	switch s.focus {
-	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock:
+	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock, rowF1, rowF2:
 		if s.open == s.focus {
 			s.open = -1
 		} else {
@@ -407,6 +450,9 @@ func (s *Screen) act(now time.Time) bool {
 		s.readPrefs()
 	case rowPrefer:
 		s.opts.Prefs.SetBool(keys.PreferDownloaded, !s.opts.Prefs.Bool(keys.PreferDownloaded))
+		s.readPrefs()
+	case rowLock:
+		s.opts.Prefs.SetBool(keys.LockDark, !s.opts.Prefs.Bool(keys.LockDark))
 		s.readPrefs()
 	case pillTool:
 		if s.toolFor.d.Updating {
@@ -449,6 +495,16 @@ func (s *Screen) choose(step int) bool {
 			return false
 		}
 		s.opts.Prefs.Set(keys.Clock, clocks[i].value)
+		s.readPrefs()
+	case rowF1, rowF2:
+		key, i := keys.FnF1, s.f1+step
+		if s.open == rowF2 {
+			key, i = keys.FnF2, s.f2+step
+		}
+		if i < 0 || i >= len(fnActions) {
+			return false
+		}
+		s.opts.Prefs.Set(key, fnActions[i].value)
 		s.readPrefs()
 	case rowAlbums:
 		i := s.albums + step
@@ -791,6 +847,10 @@ func (s *Screen) options(row int) (choices []choice, chosen int, about string, c
 		return albumViews, s.albums, "How the Library shows albums", 3
 	case rowClock:
 		return clocks, s.clock, "The time at the top left", 2
+	case rowF1:
+		return fnActions, s.f1, "The left lit button, from any screen", 3
+	case rowF2:
+		return fnActions, s.f2, "The right lit button, from any screen", 3
 	}
 	return s.sleeps, s.sleepIndex(), "Fades out, then pauses", 4
 }
@@ -858,7 +918,7 @@ func (s *Screen) hint() []widgets.Hint {
 		h = []widgets.Hint{{Key: "◀ ▶", Label: "Choose"}, {Key: "A", Label: "Done"}}
 	case k.item == rowStorage, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
 		h = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "B", Label: "Back"}}
-	case k.item == rowLevelling, k.item == rowPrefer:
+	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock:
 		h = []widgets.Hint{{Key: "A", Label: "Switch"}, {Key: "B", Label: "Back"}}
 	case k.item == pillTool, k.item == pillApp:
 		h = []widgets.Hint{{Key: "A", Label: "Update"}, {Key: "B", Label: "Back"}}

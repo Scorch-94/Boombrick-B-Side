@@ -19,6 +19,12 @@ const (
 	DownloadQuality  = "downloads.quality"
 	PreferDownloaded = "playback.prefer_downloaded"
 	VolumeLevelling  = "playback.volume_levelling"
+	// FnF1 and FnF2 are what the function buttons do: one of the Fn values.
+	FnF1 = "buttons.f1"
+	FnF2 = "buttons.f2"
+	// LockDark keeps every button but Power from doing anything with the
+	// screen off.
+	LockDark = "buttons.lock_screen_off"
 	// SpokenSpeed is how fast audiobooks and podcast episodes play, as a
 	// number such as 1.25.
 	SpokenSpeed = "playback.spoken_speed"
@@ -80,6 +86,9 @@ var Defaults = map[string]string{
 	DownloadQuality:  "best",
 	PreferDownloaded: "true",
 	VolumeLevelling:  "true",
+	FnF1:             FnNone,
+	FnF2:             FnNone,
+	LockDark:         "false",
 	SpokenSpeed:      "1",
 	AlbumView:        AlbumGrid,
 	Clock:            Clock24,
@@ -272,3 +281,19 @@ func Order(saved string) []string {
 	}
 	return out
 }
+
+// What a function button can do, as FnF1 and FnF2 keep it.
+const (
+	FnNone       = "none"
+	FnPlayPause  = "playpause"
+	FnNext       = "next"
+	FnPrev       = "prev"
+	FnBack30     = "back30"
+	FnForward30  = "forward30"
+	FnShuffle    = "shuffle"
+	FnRepeat     = "repeat"
+	FnSleep      = "sleep"
+	FnScreen     = "screen"
+	FnPlaylist   = "playlist"
+	FnNowPlaying = "nowplaying"
+)

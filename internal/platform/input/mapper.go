@@ -11,6 +11,7 @@ var brickButtons = map[uint8]Button{
 	0: B, 1: A, 2: Y, 3: X,
 	4: L1, 5: R1,
 	6: Select, 7: Start, 8: Menu,
+	9: F1, 10: F2, // NextUI's L3 and R3, its function buttons
 	13: VolDown, 14: VolUp,
 }
 
@@ -56,6 +57,7 @@ var desktopKeys = map[int]Button{
 	30: L2, 32: R2, // 1 3
 	40: Start, 43: Select, 41: Menu, // Return Tab Escape
 	19: Power, 45: VolDown, 46: VolUp, // P - =
+	58: F1, 59: F2, // F1 F2
 	scancodePower: Power,
 }
 

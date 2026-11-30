@@ -27,10 +27,14 @@ const (
 	Power
 	VolUp
 	VolDown
+	// F1 and F2 are the Brick's function buttons, the two lit ones between
+	// the D-pad and the face buttons.
+	F1
+	F2
 )
 
 var buttonNames = [...]string{"None", "Up", "Down", "Left", "Right", "A", "B", "X", "Y",
-	"L1", "R1", "L2", "R2", "Start", "Select", "Menu", "Power", "VolUp", "VolDown"}
+	"L1", "R1", "L2", "R2", "Start", "Select", "Menu", "Power", "VolUp", "VolDown", "F1", "F2"}
 
 // String returns the button name, for logs.
 func (b Button) String() string {

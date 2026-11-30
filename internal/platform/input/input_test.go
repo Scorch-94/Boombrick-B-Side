@@ -180,3 +180,15 @@ func TestOnlyDpadRepeats(t *testing.T) {
 		t.Fatal("A should not repeat")
 	}
 }
+
+func TestFunctionButtonsMap(t *testing.T) {
+	var m Mapper
+	for raw, want := range map[uint8]Button{9: F1, 10: F2} {
+		if got := m.JoyButton(raw, true); len(got) != 1 || got[0].Button != want {
+			t.Errorf("joystick button %d = %v, want %v", raw, got, want)
+		}
+	}
+	if F1.String() != "F1" || F2.String() != "F2" {
+		t.Error(F1.String(), F2.String())
+	}
+}

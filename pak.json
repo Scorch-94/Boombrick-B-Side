@@ -7,7 +7,7 @@
   "repo_url": "https://github.com/Scorch-94/Boombrick-B-Side",
   "release_filename": "Boombrick-B-Side-PakStore.zip",
   "changelog": {
-    "v0.7.11": "Fixes Bluetooth headphones going silent after a long pause: the sound output is opened afresh when you play on.",
+    "v0.7.11": "F1 and F2 can be set to an action in Settings, and Lock buttons with the screen off keeps pocket presses from skipping. Fixes Bluetooth headphones going silent after a long pause: the sound output is opened afresh when you play on.",
     "v0.7.10": "New Stats row on Home: time listened, songs played, streak, top artist and song, and your library's size. Times over an hour show hours (1:15:12). Continue listening, the Podcasts tab and the Audiobooks tab now pick things up from the same place, and something already playing or paused carries on where it is.",
     "v0.7.9": "Spotify audiobooks no longer show as podcasts. Recently played and Most played show on Home as soon as they're switched on, with a card saying they fill as you listen.",
     "v0.7.8": "New Audiobooks tab: put .m4b audiobooks, or a folder for each book, in the Audiobooks folder on the SD card. Each book picks up where you left it, even after quitting; X starts one over. Left and Right skip 30 seconds in a book, L1 and R1 change chapter, and Y lists the chapters. Audiobooks and podcasts play from 0.75× to 2×, set in the quick menu. Make and edit playlists on the Brick: X adds a song to one, Select on a playlist edits it. Audiobooks show in Continue listening, and the sleep timer can stop at the end of a chapter. Home has Recently played and Most played. Settings → Top tabs hides the tabs you don't use, without signing out of Spotify.",

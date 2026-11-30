@@ -683,3 +683,36 @@ func TestClockSetting(t *testing.T) {
 		t.Fatal("Right past 12-hour")
 	}
 }
+
+// With function buttons, F1 and F2 each take an action, chosen with Left
+// and Right, and Lock buttons switches.
+func TestFunctionButtonRows(t *testing.T) {
+	e := &env{prefs: prefs{}, p: &fakePlayer{}, space: &fakeSpace{}}
+	e.s = New(Options{Prefs: e.prefs, Player: e.p, Version: "0.4.0", Device: "TrimUI Brick", FunctionButtons: true,
+		Card: func() (int64, int64, int64) { return 595 * gib / 10, 386 * gib / 10, 142 * gib / 10 }})
+	for e.s.focus != rowF1 {
+		if !e.s.Handle(press(input.Down), t0) {
+			t.Fatal("no F1 button row")
+		}
+	}
+	if e.s.rows[rowF1].Value != "Nothing" {
+		t.Fatalf("F1 says %q", e.s.rows[rowF1].Value)
+	}
+	e.s.Handle(press(input.A), t0)
+	e.s.Handle(press(input.Right), t0)
+	render(t, e, t0) // the scroll sets out to bring the options in
+	uitest.Golden(t, "settings-f1", render(t, e, t0.Add(2*time.Second)))
+	if e.prefs.String(keys.FnF1) != keys.FnPlayPause || e.s.rows[rowF1].Value != "Play / pause" {
+		t.Fatalf("F1 set to %q, says %q", e.prefs.String(keys.FnF1), e.s.rows[rowF1].Value)
+	}
+	e.s.Handle(press(input.A), t0)
+	e.s.Handle(press(input.Down), t0)
+	e.s.Handle(press(input.Down), t0)
+	if e.s.focus != rowLock {
+		t.Fatalf("two Downs from F1 went to %d", e.s.focus)
+	}
+	e.s.Handle(press(input.A), t0)
+	if !e.prefs.Bool(keys.LockDark) || e.s.rows[rowLock].Value != "On" {
+		t.Fatalf("lock %v, says %q", e.prefs.Bool(keys.LockDark), e.s.rows[rowLock].Value)
+	}
+}

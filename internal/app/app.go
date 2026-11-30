@@ -258,7 +258,7 @@ type App struct {
 	mapper     input.Mapper
 	pads       map[sdl.JoystickID]map[uint8]bool // those read as game controllers, with the joystick buttons their mappings use
 	repeat     *input.Repeater
-	down       [input.VolDown + 1]bool // the buttons down, by their last events
+	down       [input.F2 + 1]bool // the buttons down, by their last events
 	home       *home.Home
 	nowPlaying *nowplaying.NowPlaying
 	music      transport                              // the player, for the buttons heard with the screen off
@@ -582,6 +582,7 @@ func (a *App) quickMenu() *quickmenu.Menu {
 		o.Integrations, o.Switched = a.integrations(), a.switched
 		o.HomeSections, o.HomeSwitched = a.homeSections(), func() { a.showHome(a.progress) }
 		o.Tabs, o.TabSwitched = a.tabSwitches, a.applySwitches
+		o.FunctionButtons = true
 		if a.opts.MusicDir != "" {
 			o.Library = libraryManager{a}
 		}
@@ -1348,7 +1349,22 @@ func (a *App) dispatch(e input.Event) {
 		}
 		return
 	}
+	// The function buttons do what Settings sets them to, from any screen.
+	if e.Button == input.F1 || e.Button == input.F2 {
+		if e.Kind == input.Press && !(a.dark && a.locked()) {
+			a.function(e.Button)
+		}
+		return
+	}
 	if a.dark {
+		if a.locked() {
+			// Locked: no button does anything but turn the screen on, Power
+			// or, where the firmware keeps Power, Menu.
+			if e.Kind == input.Press && a.opts.FirmwarePower && e.Button == input.Menu {
+				a.setDark(false)
+			}
+			return
+		}
 		// The screen is off: only Power and the music's buttons are heard,
 		// or where the firmware keeps Power, any other button turns it on.
 		if e.Kind == input.Press && !a.darkButton(e.Button) && a.opts.FirmwarePower {

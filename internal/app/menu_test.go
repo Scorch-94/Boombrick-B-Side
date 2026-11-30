@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	keys "github.com/ujjwal313/boombrick/internal/settings"
 	"io"
 	"log/slog"
 	"slices"
@@ -539,5 +540,57 @@ func TestMenuChords(t *testing.T) {
 	a.dispatch(press(input.Start))
 	if !a.quit {
 		t.Fatal("Menu and Start should quit")
+	}
+}
+
+// Locked, no button does anything with the screen off: only Power turns it
+// back on, or Menu where the firmware keeps Power.
+func TestLockedButtonsWithTheScreenOff(t *testing.T) {
+	a, tab := darkApp(&lamp{})
+	a.opts.Prefs = switchPrefs{keys.LockDark: "true", keys.FnF1: keys.FnScreen}
+	r := &remote{}
+	a.music = r
+	a.setDark(true)
+	for _, b := range []input.Button{input.R1, input.L1, input.A, input.Menu, input.F1} {
+		a.dispatch(press(b))
+		a.dispatch(release(b))
+	}
+	if len(r.got) > 0 || len(tab.got) > 0 || !a.dark {
+		t.Fatalf("locked, the music heard %v, the screen %v; dark %v", r.got, tab.got, a.dark)
+	}
+	a.dispatch(press(input.Power))
+	a.dispatch(release(input.Power))
+	if a.dark {
+		t.Fatal("Power didn't turn the screen on")
+	}
+	a.opts.FirmwarePower = true
+	a.setDark(true)
+	a.dispatch(press(input.A))
+	if !a.dark || len(r.got) > 0 {
+		t.Fatal("A did something, locked")
+	}
+	a.dispatch(press(input.Menu))
+	if a.dark {
+		t.Fatal("Menu didn't turn the screen on where the firmware keeps Power")
+	}
+}
+
+// A function button does what it's set to, from any screen, and the screen
+// never hears it.
+func TestFunctionButtons(t *testing.T) {
+	a, tab := darkApp(&lamp{})
+	a.opts.Prefs = switchPrefs{keys.FnF1: keys.FnScreen}
+	a.dispatch(press(input.F1))
+	a.dispatch(release(input.F1))
+	if !a.dark {
+		t.Fatal("F1 set to Screen off didn't turn it off")
+	}
+	a.dispatch(press(input.F1))
+	if a.dark {
+		t.Fatal("F1 didn't turn the screen back on")
+	}
+	a.dispatch(press(input.F2)) // set to nothing
+	if len(tab.got) > 0 {
+		t.Fatalf("the screen heard %v", tab.got)
 	}
 }
