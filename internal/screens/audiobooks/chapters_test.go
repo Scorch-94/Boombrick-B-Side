@@ -9,12 +9,14 @@ import (
 	"github.com/ujjwal313/boombrick/internal/audiobooks"
 	"github.com/ujjwal313/boombrick/internal/platform/input"
 	"github.com/ujjwal313/boombrick/internal/player"
+	"github.com/ujjwal313/boombrick/internal/ui/views"
 )
 
 type fakePlayer struct {
-	st     player.State
-	seeks  []time.Duration
-	played []string // "part@time"
+	resumed int
+	st      player.State
+	seeks   []time.Duration
+	played  []string // "part@time"
 }
 
 func (f *fakePlayer) PlayAt(ts []player.Track, start int, at time.Duration) {
@@ -25,6 +27,28 @@ func (f *fakePlayer) SetShuffle(bool)      {}
 func (f *fakePlayer) State() player.State  { return f.st }
 func (f *fakePlayer) Seek(d time.Duration) { f.seeks = append(f.seeks, d); f.st.Elapsed = d }
 func (f *fakePlayer) Toggle()              { f.st.Playing = !f.st.Playing }
+func (f *fakePlayer) Resume()              { f.resumed++ }
+
+type noPlaces struct{}
+
+func (noPlaces) All() (map[string]audiobooks.Place, error) {
+	return map[string]audiobooks.Place{}, nil
+}
+func (noPlaces) Forget(string) error { return nil }
+
+// A on the book that's loaded carries on from the player's place; X still
+// starts it over.
+func TestTabPicksUpTheBookLoaded(t *testing.T) {
+	b, p := twoParts(t)
+	p.st = player.State{Queued: true, Track: b.Tracks()[1], Elapsed: 3 * time.Minute}
+	tab := &Tab{p: p, places: noPlaces{}, nav: nil, books: []audiobooks.Book{b}, at: map[string]audiobooks.Place{}}
+	tab.list = views.Grid{Cols: 1, CellW: 100, CellH: 10, ViewH: 100}
+	tab.list.SetCount(1)
+	tab.Handle(input.Event{Kind: input.Press, Button: input.A}, time.Now())
+	if p.resumed != 1 || len(p.played) != 0 {
+		t.Fatalf("resumed %d, played %v", p.resumed, p.played)
+	}
+}
 
 // twoParts scans a book of two files, which list no chapters: a chapter
 // each.
@@ -86,7 +110,5 @@ func TestChapterPagePlays(t *testing.T) {
 	if len(p.played) != 1 || p.played[0] != "2.m4a@0s" {
 		t.Errorf("played %v", p.played)
 	}
-	if clock(3723*time.Second) != "1:02:03" || clock(65*time.Second) != "1:05" {
-		t.Error(clock(3723*time.Second), clock(65*time.Second))
-	}
+
 }

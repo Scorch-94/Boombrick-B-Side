@@ -570,3 +570,61 @@ func (l *Library) save(key string, v any, gen int) {
 		l.log.Warn("keep spotify list", "key", key, "err", err)
 	}
 }
+
+// Placed records where the user is in episode id, as the player keeps it,
+// in every list held: the show's, Your Episodes, and Continue listening,
+// which it moves to the top of, or leaves once finished. Each list shows
+// the place at once, before Spotify has heard of it or when it can't be
+// told, so Home, the Podcasts tab and a show's page all pick the episode
+// up from the same place.
+func (l *Library) Placed(id string, ms int64, finished bool, at time.Time) {
+	type kept struct {
+		key  string
+		body []Episode
+		gen  int
+	}
+	var saves []kept
+	var seen *Episode // the episode as a list had it, for Continue listening
+	inContinue := false
+	l.mu.Lock()
+	for key, e := range l.lists {
+		es, ok := e.body.([]Episode)
+		if !ok || !strings.HasPrefix(key, episodesKey) {
+			continue
+		}
+		i := slices.IndexFunc(es, func(ep Episode) bool { return ep.ID == id })
+		if i < 0 {
+			continue
+		}
+		out := slices.Clone(es) // readers may hold the old slice
+		out[i].Position, out[i].Finished, out[i].PlayedAt = ms, finished, at.Unix()
+		ep := out[i]
+		seen = &ep
+		if key == episodesKey+ContinueURI {
+			inContinue = true
+			out = slices.Delete(out, i, i+1)
+			if !finished {
+				out = slices.Insert(out, 0, ep)
+			}
+		}
+		e.body = out
+		saves = append(saves, kept{key, out, e.gen})
+	}
+	// Started from a show's page: Continue listening gains it.
+	if c := l.lists[episodesKey+ContinueURI]; c != nil && seen != nil && !inContinue && !finished && ms > 0 {
+		if es, ok := c.body.([]Episode); ok {
+			c.body = slices.Insert(slices.Clone(es), 0, *seen)
+			saves = append(saves, kept{episodesKey + ContinueURI, c.body.([]Episode), c.gen})
+		}
+	}
+	l.mu.Unlock()
+	if len(saves) == 0 {
+		return
+	}
+	l.wg.Go(func() {
+		for _, s := range saves {
+			l.save(s.key, s.body, s.gen)
+		}
+	})
+	l.signal()
+}

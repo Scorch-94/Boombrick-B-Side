@@ -64,6 +64,9 @@ func PlayEpisode(e *Env, ep spotify.Episode) {
 		e.Nav.Toast(externalToast)
 		return
 	}
+	if screens.PickUp(e.Player, func(t player.Track) bool { return t.SpotifyID == spotify.EpisodeStreamID(ep.ID) }) {
+		return // the episode's loaded: on from where it is
+	}
 	ms := ep.Position
 	if ep.Finished || ms >= ep.Duration-startOver.Milliseconds() {
 		ms = 0

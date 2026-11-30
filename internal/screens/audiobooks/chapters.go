@@ -134,26 +134,11 @@ func NewChapterPage(p Player, b audiobooks.Book, at int) *ChapterPage {
 		Pad: screens.Pad, ViewH: screens.ContentBot - screens.ContentTop}
 	pg.rows = make([]widgets.Row, len(b.Chapters))
 	for i, c := range b.Chapters {
-		pg.rows[i] = widgets.Row{Index: strconv.Itoa(i + 1), Title: c.Title, Duration: clock(c.Length)}
+		pg.rows[i] = widgets.Row{Index: strconv.Itoa(i + 1), Title: c.Title, Duration: screens.Clock(c.Length)}
 	}
 	pg.list.SetCount(len(pg.rows))
 	pg.list.SetFocus(at, time.Time{}) // already there when the page shows
 	return pg
-}
-
-// clock is a length as the lists show one: "4:05", "1:02:09".
-func clock(d time.Duration) string {
-	s := int(d / time.Second)
-	two := func(n int) string {
-		if n < 10 {
-			return "0" + strconv.Itoa(n)
-		}
-		return strconv.Itoa(n)
-	}
-	if s >= 3600 {
-		return strconv.Itoa(s/3600) + ":" + two(s/60%60) + ":" + two(s%60)
-	}
-	return strconv.Itoa(s/60) + ":" + two(s%60)
 }
 
 // Handle plays the focused chapter with A.

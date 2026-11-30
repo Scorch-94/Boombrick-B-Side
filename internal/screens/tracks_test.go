@@ -13,7 +13,7 @@ import (
 func TestFormatting(t *testing.T) {
 	for _, c := range []struct{ got, want string }{
 		{Clock(3*time.Minute + 42*time.Second), "3:42"},
-		{Clock(72*time.Minute + 5*time.Second), "72:05"},
+		{Clock(72*time.Minute + 5*time.Second), "1:12:05"},
 		{SongsAndTime(1, 0), "1 song"},
 		{SongsAndTime(12, 46*time.Minute+20*time.Second), "12 songs · 46 min"},
 		{SongsAndTime(40, 125*time.Minute), "40 songs · 2 h 5 min"},
@@ -105,3 +105,51 @@ func TestSourceOf(t *testing.T) {
 		t.Errorf("with no downloads folder: %v", got)
 	}
 }
+
+// From an hour on, Clock shows the hours too.
+func TestClockHours(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		59*time.Minute + 59*time.Second: "59:59",
+		time.Hour:                       "1:00:00",
+		75*time.Minute + 12*time.Second: "1:15:12",
+		21*time.Hour + 2*time.Minute:    "21:02:00",
+		-time.Second:                    "0:00",
+	} {
+		if got := Clock(d); got != want {
+			t.Errorf("Clock(%v) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+type resumer struct {
+	st      player.State
+	resumed int
+}
+
+func (r *resumer) State() player.State { return r.st }
+func (r *resumer) Resume()             { r.resumed++ }
+
+// What's chosen and already loaded carries on from the player's place.
+func TestPickUp(t *testing.T) {
+	r := &resumer{st: player.State{Queued: true, Track: player.Track{Path: "/b/1.m4a"}}}
+	is := func(path string) func(player.Track) bool {
+		return func(t player.Track) bool { return t.Path == path }
+	}
+	if !PickUp(r, is("/b/1.m4a")) || r.resumed != 1 {
+		t.Fatal("the loaded track wasn't picked up")
+	}
+	if PickUp(r, is("/other")) || r.resumed != 1 {
+		t.Fatal("another track was picked up")
+	}
+	r.st.Queued = false
+	if PickUp(r, is("/b/1.m4a")) {
+		t.Fatal("picked up with nothing loaded")
+	}
+	if PickUp(struct{ resumerLess }{}, is("")) {
+		t.Fatal("a player that can't resume picked up")
+	}
+}
+
+type resumerLess struct{}
+
+func (resumerLess) State() player.State { return player.State{Queued: true} }

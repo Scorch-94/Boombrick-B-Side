@@ -43,6 +43,7 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
 
 Compared with the original Boombrick:
 
+- **Times over an hour show hours:** 1:15:12 rather than 75:12, on Now Playing and in lists.
 - **Now Playing controls:**
   - Left and Right are previous and next track.
   - A plays or pauses.
@@ -101,7 +102,7 @@ Only episodes Spotify hosts itself play; the ones it only links to, on the podca
 
 The **Audiobooks** tab, to the right of Podcasts, lists the books in the `Audiobooks` folder at the top of the SD card, beside `Music`. A book is either a single file (an `.m4b`, or an `.m4a`, `.mp3`, `.flac` or `.opus`) or a folder of them, one book per folder, played in the order of their track tags, then their file names. The title and author come from the tags (album, then title; album artist, then artist), or the file or folder name. Books aren't added to the music library.
 
-Books you're part way through come first, the one you last listened to at the top, with how much is left and how far through you are; then the ones you haven't started, then the finished ones. A plays a book from where you left it, a few seconds back so you hear where you were; X starts it over from the beginning; Select lists its chapters; Y looks for new books. Your place is kept every 15 seconds while a book plays, and at once when you pause, move to another chapter file, play something else or quit, background play included. On Now Playing and with headphone buttons, Left and Right jump 30 seconds back and forward. A book played to the end, or left within 30 seconds of it, is marked Finished. Books you're part way through also show in Home's Continue listening (switch it off in Settings → Home sections). Up on Now Playing doesn't shuffle a book's files.
+Books you're part way through come first, the one you last listened to at the top, with how much is left and how far through you are; then the ones you haven't started, then the finished ones. A plays a book from where you left it, a few seconds back so you hear where you were; X starts it over from the beginning; Select lists its chapters; Y looks for new books. Your place is kept every 15 seconds while a book plays, and at once when you pause, move to another chapter file, play something else or quit, background play included. On Now Playing and with headphone buttons, Left and Right jump 30 seconds back and forward. A book played to the end, or left within 30 seconds of it, is marked Finished. Wherever you pick a book, episode or album up from (Continue listening, the Podcasts tab, a show's page, the Audiobooks tab), it carries on from the same place; one already loaded in the player carries on from where the player is. Books you're part way through also show in Home's Continue listening (switch it off in Settings → Home sections). Up on Now Playing doesn't shuffle a book's files.
 
 The sleep timer's **End of chapter** stops at the end of the chapter playing, inside an `.m4b` too, at whatever speed it plays. For music it stops at the end of the song, as End of track does.
 

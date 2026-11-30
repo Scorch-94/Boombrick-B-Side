@@ -107,7 +107,7 @@ func runBackground() error {
 	followCtx, stopFollowing := context.WithCancel(context.Background())
 	go func() {
 		defer close(followed)
-		followEpisodes(followCtx, p, sp, nil, log)
+		followEpisodes(followCtx, p, sp, nil, nil, log)
 	}()
 	defer func() { stopFollowing(); waitAtMost(followed, 3*time.Second, "podcast places", log) }()
 	// And the place in an audiobook.

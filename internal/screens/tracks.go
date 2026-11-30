@@ -46,9 +46,13 @@ func PlaylistTracks(pl *library.Playlist) []player.Track {
 	return ts
 }
 
-// Clock formats d as minutes and seconds: 3:42.
+// Clock formats d as minutes and seconds, 3:42, or from an hour on as
+// hours, minutes and seconds, 1:05:42.
 func Clock(d time.Duration) string {
-	s := int(d / time.Second)
+	s := max(int(d/time.Second), 0)
+	if s >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
+	}
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
 }
 
@@ -106,4 +110,24 @@ func PlayingLyricsTrack(st player.State) lyrics.Track {
 		t.Duration = st.Duration
 	}
 	return t
+}
+
+// Resumer carries on with what the player has loaded, playing it if it's
+// paused, and opens Now Playing. The app's player is one.
+type Resumer interface{ Resume() }
+
+// PickUp carries on with what the player has loaded when loaded says it's
+// what was chosen, rather than starting it again from a place kept a while
+// ago: the player's own place is the latest. It reports whether it did, so
+// the caller starts it from the place it has only otherwise.
+func PickUp(p interface{ State() player.State }, loaded func(player.Track) bool) bool {
+	r, ok := p.(Resumer)
+	if !ok {
+		return false
+	}
+	if s := p.State(); !s.Queued || !loaded(s.Track) {
+		return false
+	}
+	r.Resume()
+	return true
 }

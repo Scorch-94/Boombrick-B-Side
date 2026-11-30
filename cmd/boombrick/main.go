@@ -341,7 +341,8 @@ func run(started time.Time) error {
 	// Podcasts tab's Continue listening is asked for again after.
 	go func() {
 		defer close(followed)
-		followEpisodes(ctx, p, sp, func() { spLib.Stale(spotify.ContinueURI) }, log)
+		followEpisodes(ctx, p, sp, func() { spLib.Stale(spotify.ContinueURI) },
+			func(id string, ms int64, finished bool) { spLib.Placed(id, ms, finished, time.Now()) }, log)
 	}()
 
 	// Scans run one at a time on their own goroutine: at start-up, then each

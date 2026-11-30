@@ -444,3 +444,32 @@ func TestInProgressStartsNothing(t *testing.T) {
 	l.InProgress()
 	waitFor(t, "continue again, the helper running", func() bool { return c.times(ContinueURI) == 2 })
 }
+
+// The player's place in an episode shows in every list held at once:
+// Continue listening moves it to the top, and drops it once finished.
+func TestPlacedReachesEveryList(t *testing.T) {
+	a, b := Episode{ID: "a", Title: "A", Position: 1000}, Episode{ID: "b", Title: "B"}
+	c := &fakeClient{episodes: map[string][]Episode{ContinueURI: {a}, "spotify:show:1": {a, b}}, asked: map[string]int{}}
+	l, _ := library(t, c, openDB(t))
+	waitFor(t, "lists", func() bool {
+		_, h1, _ := l.Episodes(ContinueURI)
+		_, h2, _ := l.Episodes("spotify:show:1")
+		return h1 && h2
+	})
+	at := time.Unix(1800000000, 0)
+	l.Placed("b", 90_000, false, at)
+	cont, _, _ := l.Episodes(ContinueURI)
+	show, _, _ := l.Episodes("spotify:show:1")
+	if len(cont) != 2 || cont[0].ID != "b" || cont[0].Position != 90_000 || cont[0].PlayedAt != at.Unix() {
+		t.Fatalf("continue %+v", cont)
+	}
+	if show[1].Position != 90_000 || show[0].Position != 1000 {
+		t.Fatalf("show %+v", show)
+	}
+	l.Placed("a", 0, true, at)
+	cont, _, _ = l.Episodes(ContinueURI)
+	show, _, _ = l.Episodes("spotify:show:1")
+	if len(cont) != 1 || cont[0].ID != "b" || !show[0].Finished {
+		t.Fatalf("after finishing a: continue %+v, show %+v", cont, show)
+	}
+}

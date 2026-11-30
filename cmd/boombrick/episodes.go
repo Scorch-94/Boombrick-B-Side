@@ -38,9 +38,12 @@ type episodeFollower struct {
 	state func() player.State
 	saver positionSaver
 	saved func() // after a place is sent: Continue listening is out of date; may be nil
-	log   *slog.Logger
-	now   func() time.Time
-	wg    sync.WaitGroup
+	// placed hears of each place as it's sent, before Spotify does, so the
+	// lists on the Brick have it even offline; may be nil.
+	placed func(id string, ms int64, finished bool)
+	log    *slog.Logger
+	now    func() time.Time
+	wg     sync.WaitGroup
 
 	id       string // the episode last seen, "" if none
 	elapsed  time.Duration
@@ -52,8 +55,9 @@ type episodeFollower struct {
 
 // followEpisodes follows the player until ctx ends, sending the place one
 // last time then, and waits for the sends under way.
-func followEpisodes(ctx context.Context, p *player.Player, saver positionSaver, saved func(), log *slog.Logger) {
-	f := &episodeFollower{state: p.State, saver: saver, saved: saved, log: log, now: time.Now}
+func followEpisodes(ctx context.Context, p *player.Player, saver positionSaver, saved func(),
+	placed func(id string, ms int64, finished bool), log *slog.Logger) {
+	f := &episodeFollower{state: p.State, saver: saver, saved: saved, placed: placed, log: log, now: time.Now}
 	t := time.NewTicker(episodeLook)
 	defer t.Stop()
 	for {
@@ -115,6 +119,9 @@ func (f *episodeFollower) leave() {
 // send tells Spotify, on a goroutine of its own, so the player isn't held
 // up by the network.
 func (f *episodeFollower) send(id string, at time.Duration, finished bool) {
+	if f.placed != nil {
+		f.placed(id, at.Milliseconds(), finished)
+	}
 	f.wg.Go(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()

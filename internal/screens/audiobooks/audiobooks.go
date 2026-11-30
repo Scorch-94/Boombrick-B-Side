@@ -225,6 +225,12 @@ func (t *Tab) Handle(ev input.Event, now time.Time) bool {
 			}
 			b := t.books[t.list.Focus()]
 			pl := t.at[b.Path]
+			if ev.Button == input.A && screens.PickUp(t.p, func(tr player.Track) bool { return audiobooks.BookOf(tr.Path) == b.Path }) {
+				return true // the book's loaded: on from where it is
+			}
+			if all, err := t.places.All(); err == nil { // the place as kept now
+				pl = all[b.Path]
+			}
 			if ev.Button == input.X {
 				t.places.Forget(b.Path)
 				pl = audiobooks.Place{}

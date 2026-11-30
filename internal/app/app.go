@@ -645,6 +645,15 @@ func (p showingPlayer) Play(tracks []player.Track, start int) {
 	p.show()
 }
 
+// Resume carries on with what's loaded, playing it if it's paused, and opens
+// Now Playing.
+func (p showingPlayer) Resume() {
+	if !p.Player.State().Playing {
+		p.Player.Toggle()
+	}
+	p.show()
+}
+
 // PlayFrom plays tracks from start at frame, and opens Now Playing.
 func (p showingPlayer) PlayFrom(tracks []player.Track, start int, frame int64) {
 	p.Player.PlayFrom(tracks, start, frame)
@@ -1085,6 +1094,11 @@ func (a *App) openShow(s spotify.Show) { a.Push(spotifyscreen.NewShowPage(a.env,
 func (a *App) playAlbum(al *library.Album) { playAlbum(a.player, al, 0, 0) }
 
 func (a *App) resumeAlbum(al *library.Album, track int, frame int64) {
+	if screens.PickUp(a.player, func(t player.Track) bool {
+		return slices.ContainsFunc(al.Tracks, func(s library.Track) bool { return s.Path == t.Path })
+	}) {
+		return // the album's playing, or paused: on from where it is
+	}
 	playAlbum(a.player, al, track, frame)
 }
 
@@ -1609,6 +1623,13 @@ func (a *App) startedBooks() []home.Started {
 		it := fixture.Item{Title: b.Title, Subtitle: b.Author, Art: art, Source: media.Local,
 			Progress: 1 - float64(b.Left(pl))/float64(b.Duration)}
 		it.Play = func() {
+			if screens.PickUp(a.player, func(t player.Track) bool { return audiobooks.BookOf(t.Path) == b.Path }) {
+				return // the book's loaded: on from where it is
+			}
+			pl := pl
+			if all, err := a.opts.Audiobooks.All(); err == nil { // the place as kept now, not as the row was made
+				pl = all[b.Path]
+			}
 			part, at := b.Start(pl)
 			a.opts.Player.SetShuffle(false)
 			a.player.PlayAt(b.Tracks(), part, at)
