@@ -2,6 +2,10 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.11]
+
+- Bluetooth: after 30 seconds paused, Boombrick lets go of the sound output, and opens it afresh when you play on. Headphones that end their stream while it sits idle could otherwise come back silent after a long pause. Playing on after a long pause may take a moment longer to start, as the headphones pick up again.
+
 ## [v0.7.10]
 
 - Home: a Stats row. Music played (the time you've actually listened, counted from now on), songs played, your listening streak in days, your top artist and top song with their plays, then your library: its length in hours, and how many songs, albums, artists, genres and playlists it holds, and audiobooks finished. Each is a card with an icon. Stats is in Settings → Home sections, after Most played.

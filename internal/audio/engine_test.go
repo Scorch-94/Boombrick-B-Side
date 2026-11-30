@@ -791,3 +791,28 @@ func TestSpokenPlaysAtSpeed(t *testing.T) {
 		t.Fatalf("music wrote %d frames, want %d", w, OutputRate)
 	}
 }
+
+// Paused a while, the engine lets go of the output, and playing on opens it
+// afresh, with nothing lost.
+func TestLongPauseLetsGoOfTheOutput(t *testing.T) {
+	out := &sink{}
+	e := NewEngine(out, func(End) {})
+	defer e.Close()
+	e.idle = 50 * time.Millisecond
+	e.Play(&ramp{rate: OutputRate, n: 10 * OutputRate})
+	eventually(t, "playing", func() bool { return out.written() > 0 })
+	e.Pause()
+	eventually(t, "the output let go of", func() bool { out.mu.Lock(); defer out.mu.Unlock(); return out.closed })
+	e.Resume()
+	eventually(t, "the output opened again", func() bool { out.mu.Lock(); defer out.mu.Unlock(); return !out.closed && len(out.opens) == 2 })
+	// A short pause keeps it.
+	e.idle = time.Hour
+	e.Pause()
+	time.Sleep(100 * time.Millisecond)
+	out.mu.Lock()
+	closed := out.closed
+	out.mu.Unlock()
+	if closed {
+		t.Fatal("a short pause closed the output")
+	}
+}

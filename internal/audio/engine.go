@@ -45,6 +45,10 @@ var ErrStuck = errors.New("audio: the output is stuck and didn't let go")
 // device's 100 ms buffer and closing it take far less.
 const letGo = 2 * time.Second
 
+// idleRelease is how long playback stays paused before the output is let go
+// of, to be opened again when it plays on.
+const idleRelease = 30 * time.Second
+
 // SupportedRate reports whether the engine can play a source at rate.
 func SupportedRate(rate int) bool { return rate >= minRate && rate <= maxRate }
 
@@ -92,6 +96,8 @@ type Engine struct {
 	fadeOut  fadeOut
 	fadeEnd  fadeEnd
 	release  chan struct{} // closed once the loop has let go of the output; nil when none is asked for
+	pauses   int           // Pause calls, so a pause's idle timer knows it's still the pause it was set for
+	idle     time.Duration // how long a pause lasts before the output is let go of
 	closed   bool
 	st       Status
 	// Spoken word plays at speed, other sources at their own: spoken holds
@@ -123,7 +129,7 @@ type fadeEnd struct {
 // sources ended.
 func NewEngine(out Output, onEnd func(End)) *Engine {
 	e := &Engine{out: out, onEnd: onEnd, seek: -1, done: make(chan struct{}), wait: letGo, st: Status{Frames: -1},
-		speed: 1, spoken: map[Source]bool{}}
+		speed: 1, spoken: map[Source]bool{}, idle: idleRelease}
 	e.wake = sync.NewCond(&e.mu)
 	e.nwake = sync.NewCond(&e.nmu)
 	go e.loop()
@@ -237,7 +243,24 @@ func (e *Engine) Stop() { e.Play(nil) }
 
 // Pause holds playback. What the device still held is played again on Resume.
 // A FadeOut under way ends.
-func (e *Engine) Pause() { e.set(func() { e.paused, e.fadeOut = true, fadeOut{} }) }
+func (e *Engine) Pause() {
+	var gen int
+	e.set(func() {
+		e.paused, e.fadeOut = true, fadeOut{}
+		e.pauses++
+		gen = e.pauses
+	})
+	// Paused a while, the output is let go of, as Release does: Bluetooth
+	// headphones may end their stream while it sits idle and then take
+	// audio without playing it, so playing on opens the output afresh.
+	time.AfterFunc(e.idle, func() {
+		e.set(func() {
+			if e.paused && e.pauses == gen && !e.closed && e.release == nil {
+				e.release = make(chan struct{}) // nobody waits on it
+			}
+		})
+	})
+}
 
 // Release pauses playback, as Pause does, and closes the output, returning once
 // it has: another program can then open a device that takes one at a time, as
