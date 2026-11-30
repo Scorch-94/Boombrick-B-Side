@@ -662,3 +662,53 @@ func TestLockShowsInTheStatusBar(t *testing.T) {
 		t.Fatal("not locked once switched on")
 	}
 }
+
+// With a double tap set, two taps in time do its action, and one tap does
+// its own once no second came.
+func TestFunctionButtonDoubleTap(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	p := switchPrefs{keys.FnF1: keys.FnScreen, keys.FnF1Double: keys.FnLock}
+	a.opts.Prefs = p
+	t0 := time.Now()
+	tap := func(at time.Time) {
+		a.down[input.F1] = true
+		a.fnEvent(press(input.F1), at)
+		a.down[input.F1] = false
+		a.fnEvent(release(input.F1), at)
+	}
+	tap(t0)
+	a.fnTick(t0.Add(100 * time.Millisecond))
+	if a.dark {
+		t.Fatal("one tap acted before a second could come")
+	}
+	tap(t0.Add(200 * time.Millisecond))
+	a.fnTick(t0.Add(time.Second))
+	if a.dark || !a.locked() {
+		t.Fatalf("a double tap: dark %v, locked %v", a.dark, a.locked())
+	}
+	tap(t0.Add(2 * time.Second))
+	if due, ok := a.fnDue(); !ok || !due.Equal(t0.Add(2*time.Second+doubleTap)) {
+		t.Fatalf("due %v, %v", due, ok)
+	}
+	a.fnTick(t0.Add(3 * time.Second))
+	if !a.dark {
+		t.Fatal("one tap didn't act once no second came")
+	}
+}
+
+// Go to artist opens the artist of the song playing; one not in the library
+// says so.
+func TestGoToArtist(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	a.ix = library.NewIndex([]library.Album{{Title: "Copper Season", Artist: "Odalys", Tracks: []library.Track{
+		{Path: "/m/1.flac", Title: "Rust", Artist: "Odalys", Album: "Copper Season"}}}})
+	a.goToArtist(player.State{Queued: true, Track: player.Track{SpotifyID: "4uLU6hMCjMI75M1A2tKUQC", Artist: "odalys"}})
+	if _, ok := a.shell.top().(*browse.ArtistPage); !ok {
+		t.Fatalf("the top page is %T", a.shell.top())
+	}
+	a.shell.pop(time.Now())
+	a.goToArtist(player.State{Queued: true, Track: player.Track{SpotifyID: "4uLU6hMCjMI75M1A2tKUQC", Artist: "Nobody"}})
+	if a.shell.toast != "This song's artist isn't in your library" {
+		t.Fatalf("toast %q", a.shell.toast)
+	}
+}

@@ -22,6 +22,9 @@ const (
 	// FnF1 and FnF2 are what the function buttons do: one of the Fn values.
 	FnF1 = "buttons.f1"
 	FnF2 = "buttons.f2"
+	// FnF1Double and FnF2Double are what a double tap of each does.
+	FnF1Double = "buttons.f1_double"
+	FnF2Double = "buttons.f2_double"
 	// FnBoth is what pressing F1 and F2 together does.
 	FnBoth = "buttons.f1f2"
 	// LockDark keeps every button but Power from doing anything with the
@@ -91,6 +94,8 @@ var Defaults = map[string]string{
 	FnF1:             FnNone,
 	FnF2:             FnNone,
 	FnBoth:           FnNone,
+	FnF1Double:       FnNone,
+	FnF2Double:       FnNone,
 	LockDark:         "false",
 	SpokenSpeed:      "1",
 	AlbumView:        AlbumGrid,
@@ -301,4 +306,9 @@ const (
 	FnNowPlaying = "nowplaying"
 	FnAlbum      = "album"
 	FnShuffleAll = "shuffleall"
+	FnSpeed      = "speed"
+	FnLyrics     = "lyrics"
+	FnQueue      = "queue"
+	FnArtist     = "artist"
+	FnLock       = "lock"
 )

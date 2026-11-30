@@ -3,6 +3,8 @@ package app
 import (
 	"cmp"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ujjwal313/boombrick/internal/audiobooks"
@@ -38,38 +40,109 @@ func (a *App) locked() bool { return a.opts.Prefs != nil && a.opts.Prefs.Bool(ke
 func fnMusic(action string) bool {
 	switch action {
 	case keys.FnPlayPause, keys.FnNext, keys.FnPrev, keys.FnBack30, keys.FnForward30,
-		keys.FnShuffle, keys.FnRepeat, keys.FnSleep, keys.FnShuffleAll:
+		keys.FnShuffle, keys.FnRepeat, keys.FnSleep, keys.FnShuffleAll, keys.FnSpeed, keys.FnLock:
 		return true
 	}
 	return false
 }
 
-// fnEvent takes a function button's press or release. With nothing set for
-// both together, each acts as it's pressed. With something set, each waits
-// to be let go, so a press of the other first makes the pair: the pair's
-// action runs, and neither's own does.
-func (a *App) fnEvent(e input.Event) {
+// doubleTap is how soon a second tap must follow the first to make a double
+// tap.
+const doubleTap = 300 * time.Millisecond
+
+// fnIndex is b's place in App.fnTaps.
+func fnIndex(b input.Button) int {
+	if b == input.F2 {
+		return 1
+	}
+	return 0
+}
+
+// fnDouble is what a double tap of b is set to do.
+func (a *App) fnDouble(b input.Button) string {
+	if a.opts.Prefs == nil {
+		return keys.FnNone
+	}
+	if b == input.F2 {
+		return a.opts.Prefs.String(keys.FnF2Double)
+	}
+	return a.opts.Prefs.String(keys.FnF1Double)
+}
+
+// fnEvent takes a function button's press or release at now. A button with
+// nothing set for a double tap, and nothing set for both together, acts as
+// it's pressed. Otherwise it waits: let go, it acts, unless the other was
+// pressed while it was down, which makes the pair, whose action runs
+// instead; and with a double tap set, its own action waits doubleTap for a
+// second tap, which makes the double tap's action run instead.
+func (a *App) fnEvent(e input.Event, now time.Time) {
 	if e.Kind == input.Repeat {
 		return
 	}
+	b, i := e.Button, fnIndex(e.Button)
 	other := input.F2
-	if e.Button == input.F2 {
+	if b == input.F2 {
 		other = input.F1
 	}
-	both := a.opts.Prefs != nil && a.opts.Prefs.String(keys.FnBoth) != keys.FnNone
-	switch {
-	case e.Kind == input.Press && !both:
-		a.function(a.fnAction(e.Button))
-	case e.Kind == input.Press && a.held(other) && !a.fnPair:
-		a.fnPair = true
-		a.function(a.opts.Prefs.String(keys.FnBoth))
-	case e.Kind == input.Release && a.fnPair:
-		if !a.held(input.F1) && !a.held(input.F2) {
-			a.fnPair = false // both let go: the pair is done
+	pair := a.opts.Prefs != nil && a.opts.Prefs.String(keys.FnBoth) != keys.FnNone
+	double := a.fnDouble(b) != keys.FnNone
+	switch e.Kind {
+	case input.Press:
+		if pair && a.held(other) && !a.fnPair {
+			a.fnPair, a.fnTaps = true, [2]time.Time{}
+			a.function(a.opts.Prefs.String(keys.FnBoth))
+			return
 		}
-	case e.Kind == input.Release && both:
-		a.function(a.fnAction(e.Button))
+		if !pair && !double {
+			a.function(a.fnAction(b))
+		}
+	case input.Release:
+		if a.fnPair {
+			if !a.held(input.F1) && !a.held(input.F2) {
+				a.fnPair = false // both let go: the pair is done
+			}
+			return
+		}
+		switch {
+		case !pair && !double: // it acted as it was pressed
+		case !double:
+			a.function(a.fnAction(b))
+		case !a.fnTaps[i].IsZero():
+			a.fnTaps[i] = time.Time{}
+			a.function(a.fnDouble(b))
+		default:
+			a.fnTaps[i] = now.Add(doubleTap) // a second tap may follow
+		}
 	}
+}
+
+// fnTick does a single tap's action once no second tap came in time.
+func (a *App) fnTick(now time.Time) {
+	for i, due := range a.fnTaps {
+		if due.IsZero() || now.Before(due) {
+			continue
+		}
+		a.fnTaps[i] = time.Time{}
+		if a.dark && a.locked() {
+			continue
+		}
+		b := input.F1
+		if i == 1 {
+			b = input.F2
+		}
+		a.function(a.fnAction(b))
+	}
+}
+
+// fnDue is when a single tap waiting for a second is next due.
+func (a *App) fnDue() (time.Time, bool) {
+	var due time.Time
+	for _, d := range a.fnTaps {
+		if !d.IsZero() && (due.IsZero() || d.Before(due)) {
+			due = d
+		}
+	}
+	return due, !due.IsZero()
 }
 
 // function does action, a function button's. With the screen off, only what
@@ -79,16 +152,20 @@ func (a *App) function(action string) {
 		return
 	}
 	p := a.opts.Player
-	if p == nil && action != keys.FnScreen {
+	if p == nil && action != keys.FnScreen && action != keys.FnLock {
 		return
 	}
 	switch action {
 	case keys.FnPlayPause:
 		p.Toggle()
-	case keys.FnNext:
-		p.Next()
+	case keys.FnNext: // in an audiobook, the next chapter
+		if a.chapters == nil || !a.chapters.Step(p.State(), 1) {
+			p.Next()
+		}
 	case keys.FnPrev:
-		p.Prev()
+		if a.chapters == nil || !a.chapters.Step(p.State(), -1) {
+			p.Prev()
+		}
 	case keys.FnBack30, keys.FnForward30:
 		if s := p.State(); s.Queued && !s.Track.Live() {
 			d := fnSkip
@@ -129,6 +206,34 @@ func (a *App) function(action string) {
 		}
 	case keys.FnAlbum:
 		a.goToAlbum(p.State())
+	case keys.FnArtist:
+		a.goToArtist(p.State())
+	case keys.FnSpeed:
+		s := p.State()
+		if !s.Queued || !audiobooks.Spoken(s.Track) || a.opts.Prefs == nil {
+			a.fnToast("Playback speed is for audiobooks and podcasts")
+			return
+		}
+		x := screens.NextSpeed(audiobooks.ParseSpeed(a.opts.Prefs.String(keys.SpokenSpeed)), 1)
+		if x == audiobooks.ParseSpeed(a.opts.Prefs.String(keys.SpokenSpeed)) {
+			x = screens.Speeds[0] // at the fastest: round to the slowest
+		}
+		a.opts.Prefs.Set(keys.SpokenSpeed, strconv.FormatFloat(x, 'f', -1, 64))
+		p.SetSpeed(x)
+		a.fnToast("Playback speed " + screens.SpeedLabel(x))
+	case keys.FnLyrics:
+		if a.lyricsAt >= 0 && p.State().Queued && !p.State().Track.Live() {
+			a.shell.openOverlay(a.lyricsAt, time.Now())
+		}
+	case keys.FnQueue:
+		a.shell.openOverlay(a.queueAt, time.Now())
+	case keys.FnLock:
+		if a.opts.Prefs == nil {
+			return
+		}
+		on := !a.locked()
+		a.opts.Prefs.SetBool(keys.LockDark, on)
+		a.fnToast(map[bool]string{true: "Buttons lock with the screen off", false: "Buttons work with the screen off"}[on])
 	case keys.FnShuffleAll:
 		if a.ix == nil || len(a.ix.Songs) == 0 {
 			a.fnToast("No songs to shuffle")
@@ -200,4 +305,30 @@ func (a *App) openOn(tab int, page screens.Screen) {
 		a.shell.closeOverlay(time.Now())
 	}
 	a.Push(page)
+}
+
+// goToArtist opens the artist of the song playing on the Library tab: the
+// album's artist, else the song's.
+func (a *App) goToArtist(s player.State) {
+	if !s.Queued || a.ix == nil {
+		return
+	}
+	t := s.Track
+	if t.Path != "" {
+		if song := a.ix.Song(t.Path); song != nil {
+			t.Artist, t.AlbumArtist = song.Artist, cmp.Or(song.AlbumArtist, song.Artist)
+		}
+	}
+	for _, name := range []string{t.AlbumArtist, t.Artist} {
+		if name == "" {
+			continue
+		}
+		for _, ar := range a.ix.Artists {
+			if strings.EqualFold(ar.Name, name) {
+				a.openOn(widgets.TabLibrary, browse.NewArtistPage(a, a.player, ar))
+				return
+			}
+		}
+	}
+	a.Toast("This song's artist isn't in your library")
 }

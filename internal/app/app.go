@@ -258,9 +258,13 @@ type App struct {
 	mapper     input.Mapper
 	pads       map[sdl.JoystickID]map[uint8]bool // those read as game controllers, with the joystick buttons their mappings use
 	repeat     *input.Repeater
-	down       [input.F2 + 1]bool   // the buttons down, by their last events
-	fnPair     bool                 // F1 and F2 pressed together, till both are let go
-	books      *audiobookscreen.Tab // the Audiobooks tab, for Go to album on a book; nil without one
+	down       [input.F2 + 1]bool        // the buttons down, by their last events
+	fnPair     bool                      // F1 and F2 pressed together, till both are let go
+	books      *audiobookscreen.Tab      // the Audiobooks tab, for Go to album on a book; nil without one
+	fnTaps     [2]time.Time              // F1's and F2's single tap, due unless a second comes first
+	queueAt    int                       // the Queue overlay's index
+	lyricsAt   int                       // and Lyrics', or -1
+	chapters   *audiobookscreen.Chapters // an audiobook's, for Next and Previous track
 	home       *home.Home
 	nowPlaying *nowplaying.NowPlaying
 	music      transport                              // the player, for the buttons heard with the screen off
@@ -488,14 +492,15 @@ func New(opts Options) (*App, error) {
 		bookTab = books
 		// Now Playing's Y lists the book's chapters on the Audiobooks tab.
 		// With the tab hidden, the list opens on the tab shown.
-		a.nowPlaying.SetChapters(audiobookscreen.NewChapters(a.player, func(b audiobooks.Book) {
+		a.chapters = audiobookscreen.NewChapters(a.player, func(b audiobooks.Book) {
 			if slices.Contains(a.shell.tabs(), widgets.TabAudiobooks) {
 				a.ShowTab(widgets.TabAudiobooks)
 			} else if a.shell.open >= 0 {
 				a.shell.closeOverlay(time.Now())
 			}
 			a.Push(books.Chapters(b))
-		}))
+		})
+		a.nowPlaying.SetChapters(a.chapters)
 	}
 	a.shell = newShell(a.home,
 		a.library,
@@ -521,6 +526,10 @@ func New(opts Options) (*App, error) {
 		})
 	}
 	a.nowPlayingAt = addOverlays(a.shell, a.nowPlaying, a.queue, func() bool { return a.last.Queued }, opts.Player, opts.Lyrics, a.held)
+	a.queueAt, a.lyricsAt = a.nowPlayingAt+1, -1 // as addOverlays adds them
+	if opts.Lyrics != nil {
+		a.lyricsAt = a.nowPlayingAt + 2
+	}
 	if opts.Lyrics != nil {
 		a.forward(opts.Lyrics.Ready(), &a.redraw)
 	}
@@ -754,6 +763,7 @@ func (a *App) Run() error {
 		if locked := a.locked(); locked != a.ui.Status.Locked {
 			a.ui.Status.Locked, a.dirty = locked, true
 		}
+		a.fnTick(now)
 		if a.powerHeld(now) {
 			continue // powering off
 		}
@@ -1191,6 +1201,9 @@ func (a *App) timeout(start, now time.Time) time.Duration {
 	if !a.powerAt.IsZero() {
 		timeout = min(timeout, a.powerAt.Add(powerHold).Sub(now)) // held that long, it powers off
 	}
+	if due, ok := a.fnDue(); ok {
+		timeout = min(timeout, due.Sub(now)) // a single tap, if no second comes
+	}
 	if a.dark {
 		return max(timeout, 0) // nothing shows, so nothing ticks
 	}
@@ -1358,7 +1371,7 @@ func (a *App) dispatch(e input.Event) {
 	// The function buttons do what Settings sets them to, from any screen.
 	if e.Button == input.F1 || e.Button == input.F2 {
 		if !(a.dark && a.locked()) {
-			a.fnEvent(e)
+			a.fnEvent(e, now)
 		}
 		return
 	}

@@ -706,10 +706,11 @@ func TestFunctionButtonRows(t *testing.T) {
 		t.Fatalf("F1 set to %q, says %q", e.prefs.String(keys.FnF1), e.s.rows[rowF1].Value)
 	}
 	e.s.Handle(press(input.A), t0)
-	e.s.Handle(press(input.Down), t0)
-	e.s.Handle(press(input.Down), t0)
-	if e.s.focus != rowBoth || e.s.rows[rowBoth].Value != "Nothing" {
-		t.Fatalf("two Downs from F1 went to %d", e.s.focus)
+	for _, want := range []int{rowF1Double, rowF2, rowF2Double, rowBoth} {
+		e.s.Handle(press(input.Down), t0)
+		if e.s.focus != want || e.s.rows[want].Value != "Nothing" {
+			t.Fatalf("Down went to %d, want %d", e.s.focus, want)
+		}
 	}
 	e.s.Handle(press(input.A), t0)
 	for range 9 {
