@@ -724,6 +724,14 @@ func TestFunctionKeysPage(t *testing.T) {
 	if e.prefs.String(keys.FnF1Double) != keys.FnNext {
 		t.Fatalf("F1 double set to %q", e.prefs.String(keys.FnF1Double))
 	}
+	e.s.Handle(press(input.Down), t0) // Long press
+	e.s.Handle(press(input.A), t0)
+	e.s.Handle(press(input.Right), t0)
+	if e.prefs.String(keys.FnF1Long) != keys.FnPlayPause || e.s.fn.row() != rowF1Long {
+		t.Fatalf("F1 long set to %q", e.prefs.String(keys.FnF1Long))
+	}
+	e.s.Handle(press(input.Down), t0)
+	uitest.Golden(t, "settings-fn-rows", render(t, e, t0))
 	e.s.Handle(press(input.R1), t0)
 	if e.s.fn.tab != 1 || e.s.fn.open || e.s.fn.row() != rowF2 {
 		t.Fatalf("R1 went to tab %d, row %d", e.s.fn.tab, e.s.fn.row())
@@ -745,7 +753,7 @@ func TestFunctionKeysPage(t *testing.T) {
 	}
 	e.s.Back() // folds
 	e.s.Back() // closes the page
-	if e.s.fn != nil || e.s.rows[rowFn].Value != "3 set" {
+	if e.s.fn != nil || e.s.rows[rowFn].Value != "4 set" {
 		t.Fatalf("after closing: page %v, says %q", e.s.fn != nil, e.s.rows[rowFn].Value)
 	}
 	e.s.Handle(press(input.Down), t0)

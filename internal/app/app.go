@@ -266,6 +266,8 @@ type App struct {
 	fnPair     bool                      // F1 and F2 pressed together, till both are let go
 	books      *audiobookscreen.Tab      // the Audiobooks tab, for Go to album on a book; nil without one
 	fnTaps     [2]time.Time              // F1's and F2's single tap, due unless a second comes first
+	fnHolds    [2]time.Time              // when F1 and F2, held, make a long press
+	fnLong     [2]bool                   // F1's or F2's long press acted, so letting go does nothing
 	queueAt    int                       // the Queue overlay's index
 	lyricsAt   int                       // and Lyrics', or -1
 	chapters   *audiobookscreen.Chapters // an audiobook's, for Next and Previous track

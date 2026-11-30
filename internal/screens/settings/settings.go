@@ -108,8 +108,10 @@ const (
 	rowFn // Function keys, which opens their page
 	rowF1
 	rowF1Double
+	rowF1Long
 	rowF2
 	rowF2Double
+	rowF2Long
 	rowBoth
 	rowLock
 	rowHome
@@ -227,6 +229,7 @@ type Screen struct {
 	clock        int // and Clock's
 	f1, f2, both int // and the function buttons'
 	f1d, f2d     int // and their double taps'
+	f1l, f2l     int // and their long presses'
 
 	sleeps  []choice
 	sleep   player.Sleep // the timer as its row last showed it
@@ -267,6 +270,8 @@ func New(opts Options) *Screen {
 		rowFn:           {Icon: "circleplay", Label: "Function keys", Chevron: true},
 		rowF1:           {Icon: "circleplay", Label: "Single press"},
 		rowF1Double:     {Icon: "circleplay", Label: "Double press"},
+		rowF1Long:       {Icon: "circleplay", Label: "Long press"},
+		rowF2Long:       {Icon: "circleplay", Label: "Long press"},
 		rowF2:           {Icon: "circleplay", Label: "Single press"},
 		rowF2Double:     {Icon: "circleplay", Label: "Double press"},
 		rowBoth:         {Icon: "circleplay", Label: "Pressed together"},
@@ -328,8 +333,10 @@ func (s *Screen) readPrefs() {
 	s.rows[rowBoth].Value = fnActions[s.both].label
 	s.f1d, s.f2d = s.fnIndex(keys.FnF1Double), s.fnIndex(keys.FnF2Double)
 	s.rows[rowF1Double].Value, s.rows[rowF2Double].Value = fnActions[s.f1d].label, fnActions[s.f2d].label
+	s.f1l, s.f2l = s.fnIndex(keys.FnF1Long), s.fnIndex(keys.FnF2Long)
+	s.rows[rowF1Long].Value, s.rows[rowF2Long].Value = fnActions[s.f1l].label, fnActions[s.f2l].label
 	set := 0
-	for _, i := range []int{s.f1, s.f1d, s.f2, s.f2d, s.both} {
+	for _, i := range []int{s.f1, s.f1d, s.f1l, s.f2, s.f2d, s.f2l, s.both} {
 		if fnActions[i].value != keys.FnNone {
 			set++
 		}
@@ -369,7 +376,7 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Library != nil
 	case rowFn, rowLock:
 		return s.opts.FunctionButtons
-	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double:
+	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowF1Long, rowF2Long:
 		return false // on the Function keys page
 	case rowStream:
 		return s.opts.Spotify != nil && s.on(keys.SpotifyOn)
@@ -573,6 +580,10 @@ func (s *Screen) chooseFn(row, step int) bool {
 		key, i = keys.FnF1Double, s.f1d+step
 	case rowF2Double:
 		key, i = keys.FnF2Double, s.f2d+step
+	case rowF1Long:
+		key, i = keys.FnF1Long, s.f1l+step
+	case rowF2Long:
+		key, i = keys.FnF2Long, s.f2l+step
 	}
 	if i < 0 || i >= len(fnActions) {
 		return false
@@ -919,6 +930,10 @@ func (s *Screen) options(row int) (choices []choice, chosen int, about string, c
 		return fnActions, s.f1d, "F1 tapped twice. A single press then waits a moment to be sure", 3
 	case rowF2Double:
 		return fnActions, s.f2d, "F2 tapped twice. A single press then waits a moment to be sure", 3
+	case rowF1Long:
+		return fnActions, s.f1l, "F1 held half a second. A single press then acts as it's let go", 3
+	case rowF2Long:
+		return fnActions, s.f2l, "F2 held half a second. A single press then acts as it's let go", 3
 	case rowBoth:
 		return fnActions, s.both, "Both pressed at once. F1 and F2 alone then act as they're let go", 3
 	}

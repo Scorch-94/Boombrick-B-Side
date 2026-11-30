@@ -15,7 +15,7 @@ import (
 // The Function keys page's tabs, chosen with L1 and R1, and the rows of each.
 var (
 	fnTabs    = []string{"F1", "F2", "F1 + F2"}
-	fnTabRows = [][]int{{rowF1, rowF1Double}, {rowF2, rowF2Double}, {rowBoth}}
+	fnTabRows = [][]int{{rowF1, rowF1Double, rowF1Long}, {rowF2, rowF2Double, rowF2Long}, {rowBoth}}
 )
 
 // fnPage is the Function keys page: a tab for each button and one for both
@@ -23,7 +23,7 @@ var (
 // choosing one.
 type fnPage struct {
 	tab    int
-	focus  [3]int
+	focus  [3]int // in each tab
 	open   bool
 	scroll anim.Value
 }

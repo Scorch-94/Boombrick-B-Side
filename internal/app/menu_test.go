@@ -723,3 +723,35 @@ func TestFunctionButtonSearch(t *testing.T) {
 		t.Fatalf("the top page is %T", a.shell.top())
 	}
 }
+
+// With a long press set, F1 held half a second does it, and letting go then
+// does nothing more; a short press does F1's own action as it's let go.
+func TestFunctionButtonLongPress(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	a.opts.Prefs = switchPrefs{keys.FnF1Long: keys.FnScreen, keys.FnF1: keys.FnLock}
+	a.dispatch(press(input.F1))
+	if a.dark || a.locked() {
+		t.Fatal("F1 acted as it was pressed, with a long press set")
+	}
+	if due, ok := a.fnDue(); !ok || due.Before(time.Now().Add(longPress-50*time.Millisecond)) {
+		t.Fatalf("long press due %v, %v", due, ok)
+	}
+	a.fnTick(time.Now().Add(longPress / 2))
+	if a.dark {
+		t.Fatal("the long press acted too soon")
+	}
+	a.fnTick(time.Now().Add(longPress))
+	if !a.dark {
+		t.Fatal("held, F1 didn't do its long press")
+	}
+	a.dispatch(release(input.F1))
+	if a.locked() {
+		t.Fatal("letting go after a long press did F1's own action too")
+	}
+	a.dispatch(press(input.F1))
+	a.dispatch(release(input.F1))
+	a.fnTick(time.Now().Add(longPress))
+	if !a.locked() || !a.dark {
+		t.Fatalf("a short press: locked %v, dark %v", a.locked(), a.dark)
+	}
+}

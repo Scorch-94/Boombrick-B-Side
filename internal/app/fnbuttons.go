@@ -69,12 +69,27 @@ func (a *App) fnDouble(b input.Button) string {
 	return a.opts.Prefs.String(keys.FnF1Double)
 }
 
+// longPress is how long a function button is held to make a long press.
+const longPress = 500 * time.Millisecond
+
+// fnLongAction is what holding b is set to do.
+func (a *App) fnLongAction(b input.Button) string {
+	if a.opts.Prefs == nil {
+		return keys.FnNone
+	}
+	if b == input.F2 {
+		return a.opts.Prefs.String(keys.FnF2Long)
+	}
+	return a.opts.Prefs.String(keys.FnF1Long)
+}
+
 // fnEvent takes a function button's press or release at now. A button with
-// nothing set for a double tap, and nothing set for both together, acts as
-// it's pressed. Otherwise it waits: let go, it acts, unless the other was
-// pressed while it was down, which makes the pair, whose action runs
-// instead; and with a double tap set, its own action waits doubleTap for a
-// second tap, which makes the double tap's action run instead.
+// nothing set for a double tap, a long press or both together acts as it's
+// pressed. Otherwise it waits: held longPress, the long press's action runs
+// (from fnTick) and letting go does nothing more; let go, it acts, unless the
+// other was pressed while it was down, which makes the pair, whose action
+// runs instead; and with a double tap set, its own action waits doubleTap for
+// a second tap, which makes the double tap's action run instead.
 func (a *App) fnEvent(e input.Event, now time.Time) {
 	if e.Kind == input.Repeat {
 		return
@@ -86,17 +101,27 @@ func (a *App) fnEvent(e input.Event, now time.Time) {
 	}
 	pair := a.opts.Prefs != nil && a.opts.Prefs.String(keys.FnBoth) != keys.FnNone
 	double := a.fnDouble(b) != keys.FnNone
+	long := a.fnLongAction(b) != keys.FnNone
 	switch e.Kind {
 	case input.Press:
 		if pair && a.held(other) && !a.fnPair {
-			a.fnPair, a.fnTaps = true, [2]time.Time{}
+			a.fnPair, a.fnTaps, a.fnHolds = true, [2]time.Time{}, [2]time.Time{}
 			a.function(a.opts.Prefs.String(keys.FnBoth))
 			return
 		}
-		if !pair && !double {
+		a.fnLong[i] = false
+		if long {
+			a.fnHolds[i] = now.Add(longPress)
+		}
+		if !pair && !double && !long {
 			a.function(a.fnAction(b))
 		}
 	case input.Release:
+		a.fnHolds[i] = time.Time{}
+		if a.fnLong[i] {
+			a.fnLong[i] = false // the long press acted
+			return
+		}
 		if a.fnPair {
 			if !a.held(input.F1) && !a.held(input.F2) {
 				a.fnPair = false // both let go: the pair is done
@@ -104,7 +129,7 @@ func (a *App) fnEvent(e input.Event, now time.Time) {
 			return
 		}
 		switch {
-		case !pair && !double: // it acted as it was pressed
+		case !pair && !double && !long: // it acted as it was pressed
 		case !double:
 			a.function(a.fnAction(b))
 		case !a.fnTaps[i].IsZero():
@@ -116,8 +141,23 @@ func (a *App) fnEvent(e input.Event, now time.Time) {
 	}
 }
 
-// fnTick does a single tap's action once no second tap came in time.
+// fnTick does a long press's action once a button's been held long enough,
+// and a single tap's once no second tap came in time.
 func (a *App) fnTick(now time.Time) {
+	for i, due := range a.fnHolds {
+		if due.IsZero() || now.Before(due) {
+			continue
+		}
+		a.fnHolds[i], a.fnLong[i] = time.Time{}, true
+		if a.dark && a.locked() {
+			continue
+		}
+		b := input.F1
+		if i == 1 {
+			b = input.F2
+		}
+		a.function(a.fnLongAction(b))
+	}
 	for i, due := range a.fnTaps {
 		if due.IsZero() || now.Before(due) {
 			continue
@@ -134,10 +174,11 @@ func (a *App) fnTick(now time.Time) {
 	}
 }
 
-// fnDue is when a single tap waiting for a second is next due.
+// fnDue is when a long press, or a single tap waiting for a second, is next
+// due.
 func (a *App) fnDue() (time.Time, bool) {
 	var due time.Time
-	for _, d := range a.fnTaps {
+	for _, d := range append(a.fnTaps[:], a.fnHolds[:]...) {
 		if !d.IsZero() && (due.IsZero() || d.Before(due)) {
 			due = d
 		}

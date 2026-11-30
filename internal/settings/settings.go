@@ -25,6 +25,9 @@ const (
 	// FnF1Double and FnF2Double are what a double tap of each does.
 	FnF1Double = "buttons.f1_double"
 	FnF2Double = "buttons.f2_double"
+	// FnF1Long and FnF2Long are what holding each does.
+	FnF1Long = "buttons.f1_long"
+	FnF2Long = "buttons.f2_long"
 	// FnBoth is what pressing F1 and F2 together does.
 	FnBoth = "buttons.f1f2"
 	// LockDark keeps every button but Power from doing anything with the
@@ -96,6 +99,8 @@ var Defaults = map[string]string{
 	FnBoth:           FnNone,
 	FnF1Double:       FnNone,
 	FnF2Double:       FnNone,
+	FnF1Long:         FnNone,
+	FnF2Long:         FnNone,
 	LockDark:         "false",
 	SpokenSpeed:      "1",
 	AlbumView:        AlbumGrid,
