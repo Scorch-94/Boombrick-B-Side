@@ -236,3 +236,29 @@ func TestPlaybackSpeed(t *testing.T) {
 		t.Fatalf("A at the fastest: %v", speed)
 	}
 }
+
+// Bluetooth devices shows with somewhere to open it, and A opens it.
+func TestBluetoothRow(t *testing.T) {
+	opened := 0
+	act := (&acts{}).actions()
+	act.Bluetooth = func() { opened++ }
+	m := New(act)
+	m.Open(t0)
+	for m.focus != rowBluetooth {
+		if !m.Handle(press(input.Down), t0) {
+			t.Fatal("no Bluetooth devices row")
+		}
+	}
+	m.Handle(press(input.A), t0)
+	if opened != 1 {
+		t.Fatal("A didn't open the list")
+	}
+	act.Bluetooth = nil
+	m = New(act)
+	m.Open(t0)
+	for m.Handle(press(input.Down), t0) {
+		if m.focus == rowBluetooth {
+			t.Fatal("the row shows with nowhere to open")
+		}
+	}
+}

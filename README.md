@@ -36,7 +36,8 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
   - **Latest releases**: the newest albums, EPs and singles of the artists you follow on Spotify, from the last six months, each over its artist; A opens one.
   - Spotify **podcast episodes you've started**, and **audiobooks** you're part way through, in Continue listening.
 - **Top tabs setting:** hide the tabs you don't use, in Settings → Top tabs. Hiding a tab only hides it: Spotify stays signed in, and Spotify songs in your playlists and on Home still stream. (Settings → Integrations is what switches a service off.)
-- **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist, Now Playing, go to the album or artist of the song playing, shuffle all songs, playback speed, lyrics, the queue, lock and unlock the buttons, or search. In an audiobook, next and previous go by chapter. Pressing both together, and tapping either twice, can each have an action of their own (Settings → F1 + F2 together, F1 double tap, F2 double tap). **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work. A lock in the status bar shows when it's on.
+- **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist, Now Playing, go to the album or artist of the song playing, shuffle all songs, playback speed, lyrics, the queue, lock and unlock the buttons, search, the Bluetooth devices list, or reconnect the Bluetooth device used last. In an audiobook, next and previous go by chapter. Pressing both together, and tapping either twice, can each have an action of their own (Settings → F1 + F2 together, F1 double tap, F2 double tap). **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work. A lock in the status bar shows when it's on.
+- **Bluetooth devices:** connect and disconnect the headphones, speakers and controllers paired in NextUI from the quick menu, without leaving B-Side; see [Bluetooth headphones](#bluetooth-headphones).
 - **Hotkeys:** Menu + volume sets the screen's brightness; Menu + Start quits.
 - **Album view setting:** the Library's albums as a 4 × 2 grid (the default), three across with big covers as in the original, or a list.
 - **Clock setting:** the time at the top left on the 24-hour or the 12-hour clock.
@@ -142,6 +143,10 @@ X searches the view shown by title, artist, album or folder; Y goes to the match
 
 Headphones and speakers connected in NextUI's settings control playback, with the screen on or off and in background play: play/pause, next and previous play, pause and skip, and on a podcast episode skip 30 seconds back and on. On AirPods and Beats these are the taps you've set for each earbud. B-Side registers with the Brick's Bluetooth service as the media player, so headphones know whether music is playing, as their pause on taking an earbud out needs, and can show the song's title and artist.
 
+### Bluetooth devices
+
+Menu → **Bluetooth devices** lists the devices paired in NextUI's Settings → Bluetooth, the one you used last first, and shows which is connected. A connects or disconnects the one picked, trying three times; with Bluetooth off, A turns it on. Y looks again. New devices still need pairing in NextUI first. A function button can open the list, or **Reconnect last device** straight away, with the screen on or off: the device you used last, or until you've used one, your first headphones or speaker.
+
 If a button doesn't seem to do anything, each command that arrives is written to the log as a `bluetooth remote` line: a button with no line never reached the Brick.
 
 ## Controls
@@ -163,7 +168,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | L2, R2 | Filters in the Library and YouTube Music; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
 | Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it |
-| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Settings, quit |
+| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Bluetooth devices, Settings, quit |
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
 | Menu + Start | Quit |
 | Power | Screen off and on; hold for a second to power off |

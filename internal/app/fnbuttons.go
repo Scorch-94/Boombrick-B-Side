@@ -40,7 +40,7 @@ func (a *App) locked() bool { return a.opts.Prefs != nil && a.opts.Prefs.Bool(ke
 func fnMusic(action string) bool {
 	switch action {
 	case keys.FnPlayPause, keys.FnNext, keys.FnPrev, keys.FnBack30, keys.FnForward30,
-		keys.FnShuffle, keys.FnRepeat, keys.FnSleep, keys.FnShuffleAll, keys.FnSpeed, keys.FnLock:
+		keys.FnShuffle, keys.FnRepeat, keys.FnSleep, keys.FnShuffleAll, keys.FnSpeed, keys.FnLock, keys.FnReconnect:
 		return true
 	}
 	return false
@@ -152,6 +152,18 @@ func (a *App) function(action string) {
 		return
 	}
 	p := a.opts.Player
+	switch action {
+	case keys.FnBluetooth:
+		if a.bt != nil {
+			a.openBluetooth()
+		}
+		return
+	case keys.FnReconnect:
+		if a.bt != nil && !a.bt.ReconnectLast() {
+			a.fnToast("Bluetooth is busy")
+		}
+		return
+	}
 	if p == nil && action != keys.FnScreen && action != keys.FnLock && action != keys.FnSearch {
 		return
 	}

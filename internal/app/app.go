@@ -32,6 +32,7 @@ import (
 	"github.com/ujjwal313/boombrick/internal/resume"
 	"github.com/ujjwal313/boombrick/internal/screens"
 	audiobookscreen "github.com/ujjwal313/boombrick/internal/screens/audiobooks"
+	btscreen "github.com/ujjwal313/boombrick/internal/screens/bluetooth"
 	"github.com/ujjwal313/boombrick/internal/screens/browse"
 	downloadsscreen "github.com/ujjwal313/boombrick/internal/screens/downloads"
 	"github.com/ujjwal313/boombrick/internal/screens/home"
@@ -113,6 +114,9 @@ type Options struct {
 	// Backlight turns the screen's light off and on. Without it, or when it
 	// fails, a screen turned off is drawn black instead, as on a desktop.
 	Backlight Backlight
+	// BluetoothDevices reconnects devices paired before, from the quick
+	// menu's Bluetooth devices and the function buttons; nil: neither.
+	BluetoothDevices btscreen.Manager
 	// PowerOff asks the firmware to shut the device down once Boombrick has
 	// quit; nil on a desktop, where holding Power only quits.
 	PowerOff func() error
@@ -265,6 +269,7 @@ type App struct {
 	queueAt    int                       // the Queue overlay's index
 	lyricsAt   int                       // and Lyrics', or -1
 	chapters   *audiobookscreen.Chapters // an audiobook's, for Next and Previous track
+	bt         *btscreen.Service         // Bluetooth devices' work; nil without them
 	home       *home.Home
 	nowPlaying *nowplaying.NowPlaying
 	music      transport                              // the player, for the buttons heard with the screen off
@@ -401,6 +406,13 @@ func New(opts Options) (*App, error) {
 	// them; every later one's ahead, on a goroutine.
 	a.grounds = newGrounds(a.fade.target(), renderGrounds, a.wake)
 	a.player = showingPlayer{Player: opts.Player, show: a.showNowPlaying}
+	if opts.BluetoothDevices != nil {
+		var prefs btscreen.Prefs
+		if opts.Prefs != nil {
+			prefs = opts.Prefs
+		}
+		a.bt = btscreen.NewService(opts.BluetoothDevices, prefs, a.wake)
+	}
 	if opts.Player != nil {
 		a.music = opts.Player
 		a.play = a.player.Play
@@ -551,6 +563,9 @@ func (a *App) radioTab() screens.Screen {
 func (a *App) quickMenu() *quickmenu.Menu {
 	act := quickmenu.Actions{Sleep: a.opts.Player.Sleep, SetSleep: a.opts.Player.SetSleep,
 		ScreenOff: func() { a.setDark(true) }, OpenSettings: func() {}, Quit: func() { a.quit = true }}
+	if a.bt != nil {
+		act.Bluetooth = a.openBluetooth
+	}
 	act.Playing = func() bool { return a.last.Playing }
 	act.Live = func() bool { return a.last.Track.Live() }
 	if a.opts.Prefs != nil && a.opts.Player != nil {
@@ -751,6 +766,9 @@ func clockText(t time.Time, twelve bool) string {
 // Playing's progress bar; otherwise the loop sleeps until the next input, key
 // repeat or clock minute.
 func (a *App) Run() error {
+	if a.bt != nil {
+		defer a.bt.Close() // a connect under way stops with the app
+	}
 	minute, h12 := -1, false
 	for !a.quit {
 		now := time.Now()
@@ -759,6 +777,11 @@ func (a *App) Run() error {
 			minute, h12 = m, twelve
 			a.ui.Status.Time = clockText(now, twelve)
 			a.dirty = true
+		}
+		if a.bt != nil {
+			if n := a.bt.News(); n != "" && !a.dark {
+				a.Toast(n)
+			}
 		}
 		if locked := a.locked(); locked != a.ui.Status.Locked {
 			a.ui.Status.Locked, a.dirty = locked, true
@@ -1806,4 +1829,12 @@ func (a *App) booksFinished() int {
 		}
 	}
 	return n
+}
+
+// openBluetooth opens the Bluetooth devices list on the tab shown.
+func (a *App) openBluetooth() {
+	if a.shell.open >= 0 {
+		a.shell.closeOverlay(time.Now())
+	}
+	a.Push(btscreen.New(a.bt, a.shell.tab))
 }

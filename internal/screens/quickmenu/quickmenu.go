@@ -23,7 +23,9 @@ type Actions struct {
 	SetSleep     func(m player.SleepMode)
 	ScreenOff    func()
 	OpenSettings func()
-	Quit         func()
+	// Bluetooth opens the Bluetooth devices list; nil leaves the row out.
+	Bluetooth func()
+	Quit      func()
 	// Playing reports whether music plays, as Play in background shows only
 	// then; PlayInBackground hands the music over. Without it the row never
 	// shows.
@@ -46,6 +48,7 @@ const (
 	rowSpeed
 	rowScreen
 	rowBackground
+	rowBluetooth
 	rowSettings
 	rowQuit
 	rowCount
@@ -83,6 +86,7 @@ func New(act Actions) *Menu {
 		rowSpeed:      {Icon: "fwd30", Label: "Playback speed"},
 		rowScreen:     {Icon: "power", Label: "Screen off"},
 		rowBackground: {Icon: "music", Label: "Play in background"},
+		rowBluetooth:  {Icon: "headphones", Label: "Bluetooth devices", Chevron: true},
 		rowSettings:   {Icon: "settings", Label: "Settings", Chevron: true},
 		rowQuit:       {Icon: "logout", Label: "Quit Boombrick"},
 	}
@@ -91,6 +95,7 @@ func New(act Actions) *Menu {
 		rowSpeed:      {{Key: "◀ ▶", Label: "Slower, faster"}, {Key: "B", Label: "Close"}},
 		rowScreen:     {{Key: "A", Label: "Turn off"}, {Key: "B", Label: "Close"}},
 		rowBackground: {{Key: "A", Label: "Play in background"}, {Key: "B", Label: "Close"}},
+		rowBluetooth:  {{Key: "A", Label: "Open"}, {Key: "B", Label: "Close"}},
 		rowSettings:   {{Key: "A", Label: "Open"}, {Key: "B", Label: "Close"}},
 		rowQuit:       {{Key: "A", Label: "Quit"}, {Key: "B", Label: "Close"}},
 	}
@@ -104,6 +109,7 @@ func (m *Menu) Open(now time.Time) {
 		switch {
 		case r == rowBackground && (m.act.PlayInBackground == nil || m.act.Playing == nil || !m.act.Playing()):
 		case r == rowSpeed && (m.act.SetSpeed == nil || m.act.Spoken == nil || !m.act.Spoken()):
+		case r == rowBluetooth && m.act.Bluetooth == nil:
 		default:
 			m.visible = append(m.visible, r)
 		}
@@ -197,6 +203,9 @@ func (m *Menu) do(now time.Time) {
 	case rowBackground:
 		m.close(now)
 		m.act.PlayInBackground()
+	case rowBluetooth:
+		m.close(now)
+		m.act.Bluetooth()
 	case rowSettings:
 		m.close(now)
 		m.act.OpenSettings()

@@ -312,4 +312,6 @@ const (
 	FnArtist     = "artist"
 	FnLock       = "lock"
 	FnSearch     = "search"
+	FnBluetooth  = "bluetooth"
+	FnReconnect  = "reconnect"
 )

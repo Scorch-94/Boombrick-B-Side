@@ -21,7 +21,9 @@ type Bluetooth struct {
 	sys   string // the sysfs tree the adapters are listed in
 	mu    sync.Mutex
 	conn  *dbus.Conn
-	retry time.Time // when to ask again after BlueZ or the bus failed
+	retry time.Time     // when to ask again after BlueZ or the bus failed
+	test  bluezBus      // a test's BlueZ, in the bus's place
+	pause time.Duration // between tries, and looks while powering on
 }
 
 // retryBus is how long a missing bus or BlueZ is left before asking again.
@@ -29,7 +31,7 @@ const retryBus = time.Minute
 
 // NewBluetooth returns a Bluetooth that asks BlueZ only while the sysfs tree
 // at sys, normally "/sys", lists an adapter.
-func NewBluetooth(sys string) *Bluetooth { return &Bluetooth{sys: sys} }
+func NewBluetooth(sys string) *Bluetooth { return &Bluetooth{sys: sys, pause: time.Second} }
 
 // Connected is the name of the connected Bluetooth audio device, or "" when
 // none is connected or BlueZ isn't there to ask.
