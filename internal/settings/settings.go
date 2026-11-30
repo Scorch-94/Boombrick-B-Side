@@ -300,4 +300,5 @@ const (
 	FnPlaylist   = "playlist"
 	FnNowPlaying = "nowplaying"
 	FnAlbum      = "album"
+	FnShuffleAll = "shuffleall"
 )

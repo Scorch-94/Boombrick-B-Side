@@ -38,7 +38,7 @@ func (a *App) locked() bool { return a.opts.Prefs != nil && a.opts.Prefs.Bool(ke
 func fnMusic(action string) bool {
 	switch action {
 	case keys.FnPlayPause, keys.FnNext, keys.FnPrev, keys.FnBack30, keys.FnForward30,
-		keys.FnShuffle, keys.FnRepeat, keys.FnSleep:
+		keys.FnShuffle, keys.FnRepeat, keys.FnSleep, keys.FnShuffleAll:
 		return true
 	}
 	return false
@@ -129,6 +129,16 @@ func (a *App) function(action string) {
 		}
 	case keys.FnAlbum:
 		a.goToAlbum(p.State())
+	case keys.FnShuffleAll:
+		if a.ix == nil || len(a.ix.Songs) == 0 {
+			a.fnToast("No songs to shuffle")
+			return
+		}
+		if a.dark {
+			browse.ShuffleAll(p, a.ix) // the screen stays off
+		} else {
+			browse.ShuffleAll(a.player, a.ix) // and Now Playing opens
+		}
 	}
 	a.dirty = true
 }

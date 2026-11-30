@@ -182,6 +182,7 @@ var fnActions = []choice{
 	{"Add to playlist", "", keys.FnPlaylist},
 	{"Now Playing", "", keys.FnNowPlaying},
 	{"Go to album", "", keys.FnAlbum},
+	{"Shuffle all songs", "", keys.FnShuffleAll},
 }
 
 // fnIndex is the index in fnActions of the action key keeps.
