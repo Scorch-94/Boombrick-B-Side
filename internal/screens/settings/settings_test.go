@@ -708,8 +708,20 @@ func TestFunctionButtonRows(t *testing.T) {
 	e.s.Handle(press(input.A), t0)
 	e.s.Handle(press(input.Down), t0)
 	e.s.Handle(press(input.Down), t0)
-	if e.s.focus != rowLock {
+	if e.s.focus != rowBoth || e.s.rows[rowBoth].Value != "Nothing" {
 		t.Fatalf("two Downs from F1 went to %d", e.s.focus)
+	}
+	e.s.Handle(press(input.A), t0)
+	for range 9 {
+		e.s.Handle(press(input.Right), t0)
+	}
+	if e.prefs.String(keys.FnBoth) != keys.FnScreen {
+		t.Fatalf("F1 + F2 set to %q", e.prefs.String(keys.FnBoth))
+	}
+	e.s.Handle(press(input.A), t0)
+	e.s.Handle(press(input.Down), t0)
+	if e.s.focus != rowLock {
+		t.Fatalf("Down from F1 + F2 went to %d", e.s.focus)
 	}
 	e.s.Handle(press(input.A), t0)
 	if !e.prefs.Bool(keys.LockDark) || e.s.rows[rowLock].Value != "On" {

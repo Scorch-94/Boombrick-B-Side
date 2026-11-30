@@ -2,6 +2,9 @@ package app
 
 import (
 	"errors"
+	"github.com/ujjwal313/boombrick/internal/library"
+	"github.com/ujjwal313/boombrick/internal/player"
+	"github.com/ujjwal313/boombrick/internal/screens/browse"
 	keys "github.com/ujjwal313/boombrick/internal/settings"
 	"io"
 	"log/slog"
@@ -592,5 +595,56 @@ func TestFunctionButtons(t *testing.T) {
 	a.dispatch(press(input.F2)) // set to nothing
 	if len(tab.got) > 0 {
 		t.Fatalf("the screen heard %v", tab.got)
+	}
+}
+
+// F1 and F2 together do the pair's action, and neither's own; with a pair
+// set, one alone acts as it's let go.
+func TestFunctionButtonPair(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	a.opts.Prefs = switchPrefs{keys.FnBoth: keys.FnScreen, keys.FnF1: keys.FnScreen, keys.FnF2: keys.FnScreen}
+	a.dispatch(press(input.F1))
+	if a.dark {
+		t.Fatal("F1 acted as it was pressed, with a pair set")
+	}
+	a.dispatch(press(input.F2))
+	if !a.dark {
+		t.Fatal("F1 + F2 didn't do the pair's action")
+	}
+	a.dispatch(release(input.F1))
+	a.dispatch(release(input.F2))
+	if !a.dark {
+		t.Fatal("letting the pair go did F1's or F2's own action too")
+	}
+	a.dispatch(press(input.F2))
+	a.dispatch(release(input.F2))
+	if a.dark {
+		t.Fatal("F2 alone, let go, didn't do its own action")
+	}
+}
+
+// Go to album opens the album of the song playing, by its file or, for a
+// song streamed, by its album's name; one not in the library says so.
+func TestGoToAlbum(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	a.ix = library.NewIndex([]library.Album{{Title: "Copper Season", Artist: "Odalys", Tracks: []library.Track{
+		{Path: "/m/1.flac", Title: "Rust", Artist: "Odalys", Album: "Copper Season"}}}})
+	for _, tr := range []player.Track{
+		{Path: "/m/1.flac"},
+		{SpotifyID: "4uLU6hMCjMI75M1A2tKUQC", Album: "Copper Season", Artist: "Odalys"},
+	} {
+		a.goToAlbum(player.State{Queued: true, Track: tr})
+		pg, ok := a.shell.top().(*browse.AlbumPage)
+		if !ok {
+			t.Fatalf("%+v: the top page is %T", tr, a.shell.top())
+		}
+		if pg == nil {
+			t.Fatal("no page")
+		}
+		a.shell.pop(time.Now())
+	}
+	a.goToAlbum(player.State{Queued: true, Track: player.Track{SpotifyID: "4uLU6hMCjMI75M1A2tKUQC", Album: "Elsewhere"}})
+	if _, ok := a.shell.top().(*browse.AlbumPage); ok || a.shell.toast != "This song's album isn't in your library" {
+		t.Fatalf("an album not in the library opened, toast %q", a.shell.toast)
 	}
 }

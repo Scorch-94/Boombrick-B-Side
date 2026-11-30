@@ -258,7 +258,9 @@ type App struct {
 	mapper     input.Mapper
 	pads       map[sdl.JoystickID]map[uint8]bool // those read as game controllers, with the joystick buttons their mappings use
 	repeat     *input.Repeater
-	down       [input.F2 + 1]bool // the buttons down, by their last events
+	down       [input.F2 + 1]bool   // the buttons down, by their last events
+	fnPair     bool                 // F1 and F2 pressed together, till both are let go
+	books      *audiobookscreen.Tab // the Audiobooks tab, for Go to album on a book; nil without one
 	home       *home.Home
 	nowPlaying *nowplaying.NowPlaying
 	music      transport                              // the player, for the buttons heard with the screen off
@@ -482,6 +484,7 @@ func New(opts Options) (*App, error) {
 	var bookTab screens.Screen = &screens.Placeholder{Tab: widgets.TabAudiobooks, Title: "Audiobooks"}
 	if opts.Audiobooks != nil && opts.Player != nil {
 		books := audiobookscreen.New(a, a.player, opts.Audiobooks, opts.AudiobookDir)
+		a.books = books
 		bookTab = books
 		// Now Playing's Y lists the book's chapters on the Audiobooks tab.
 		// With the tab hidden, the list opens on the tab shown.
@@ -1351,8 +1354,8 @@ func (a *App) dispatch(e input.Event) {
 	}
 	// The function buttons do what Settings sets them to, from any screen.
 	if e.Button == input.F1 || e.Button == input.F2 {
-		if e.Kind == input.Press && !(a.dark && a.locked()) {
-			a.function(e.Button)
+		if !(a.dark && a.locked()) {
+			a.fnEvent(e)
 		}
 		return
 	}

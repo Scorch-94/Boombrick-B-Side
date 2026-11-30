@@ -22,6 +22,8 @@ const (
 	// FnF1 and FnF2 are what the function buttons do: one of the Fn values.
 	FnF1 = "buttons.f1"
 	FnF2 = "buttons.f2"
+	// FnBoth is what pressing F1 and F2 together does.
+	FnBoth = "buttons.f1f2"
 	// LockDark keeps every button but Power from doing anything with the
 	// screen off.
 	LockDark = "buttons.lock_screen_off"
@@ -88,6 +90,7 @@ var Defaults = map[string]string{
 	VolumeLevelling:  "true",
 	FnF1:             FnNone,
 	FnF2:             FnNone,
+	FnBoth:           FnNone,
 	LockDark:         "false",
 	SpokenSpeed:      "1",
 	AlbumView:        AlbumGrid,
@@ -296,4 +299,5 @@ const (
 	FnScreen     = "screen"
 	FnPlaylist   = "playlist"
 	FnNowPlaying = "nowplaying"
+	FnAlbum      = "album"
 )

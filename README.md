@@ -36,7 +36,7 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
   - **Latest releases**: the newest albums, EPs and singles of the artists you follow on Spotify, from the last six months, each over its artist; A opens one.
   - Spotify **podcast episodes you've started**, and **audiobooks** you're part way through, in Continue listening.
 - **Top tabs setting:** hide the tabs you don't use, in Settings → Top tabs. Hiding a tab only hides it: Spotify stays signed in, and Spotify songs in your playlists and on Home still stream. (Settings → Integrations is what switches a service off.)
-- **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist or Now Playing. **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work.
+- **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist, Now Playing, or go to the album of the song playing. Pressing both together can have an action of its own (Settings → F1 + F2 together). **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work.
 - **Hotkeys:** Menu + volume sets the screen's brightness; Menu + Start quits.
 - **Album view setting:** the Library's albums as a 4 × 2 grid (the default), three across with big covers as in the original, or a list.
 - **Clock setting:** the time at the top left on the 24-hour or the 12-hour clock.
@@ -167,7 +167,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
 | Menu + Start | Quit |
 | Power | Screen off and on; hold for a second to power off |
-| F1, F2 | The two lit function buttons: whatever Settings → F1 button and F2 button set, from any screen (nothing, until you choose) |
+| F1, F2 | The two lit function buttons: whatever Settings → F1 button and F2 button set, from any screen (nothing, until you choose); both together, Settings → F1 + F2 together |
 
 With the screen off, L1 and R1 skip back and on, and A plays or pauses. Each screen shows its buttons along the bottom.
 

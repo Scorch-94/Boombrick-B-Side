@@ -1,20 +1,24 @@
 package app
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	"github.com/ujjwal313/boombrick/internal/audiobooks"
+	"github.com/ujjwal313/boombrick/internal/library"
 	"github.com/ujjwal313/boombrick/internal/platform/input"
 	"github.com/ujjwal313/boombrick/internal/player"
 	"github.com/ujjwal313/boombrick/internal/screens"
 	"github.com/ujjwal313/boombrick/internal/screens/browse"
 	keys "github.com/ujjwal313/boombrick/internal/settings"
+	"github.com/ujjwal313/boombrick/internal/ui/widgets"
 )
 
 // fnSkip is how far Back 30 s and Forward 30 s go.
 const fnSkip = 30 * time.Second
 
-// fnAction is what the function button b is set to do, from Settings.
+// fnAction is what the function button b is set to do alone, from Settings.
 func (a *App) fnAction(b input.Button) string {
 	if a.opts.Prefs == nil {
 		return keys.FnNone
@@ -40,11 +44,37 @@ func fnMusic(action string) bool {
 	return false
 }
 
-// function does what a function button is set to, on its press. With the
-// screen off, only what works on the music, and Screen off, which turns it
-// back on.
-func (a *App) function(b input.Button) {
-	action := a.fnAction(b)
+// fnEvent takes a function button's press or release. With nothing set for
+// both together, each acts as it's pressed. With something set, each waits
+// to be let go, so a press of the other first makes the pair: the pair's
+// action runs, and neither's own does.
+func (a *App) fnEvent(e input.Event) {
+	if e.Kind == input.Repeat {
+		return
+	}
+	other := input.F2
+	if e.Button == input.F2 {
+		other = input.F1
+	}
+	both := a.opts.Prefs != nil && a.opts.Prefs.String(keys.FnBoth) != keys.FnNone
+	switch {
+	case e.Kind == input.Press && !both:
+		a.function(a.fnAction(e.Button))
+	case e.Kind == input.Press && a.held(other) && !a.fnPair:
+		a.fnPair = true
+		a.function(a.opts.Prefs.String(keys.FnBoth))
+	case e.Kind == input.Release && a.fnPair:
+		if !a.held(input.F1) && !a.held(input.F2) {
+			a.fnPair = false // both let go: the pair is done
+		}
+	case e.Kind == input.Release && both:
+		a.function(a.fnAction(e.Button))
+	}
+}
+
+// function does action, a function button's. With the screen off, only what
+// works on the music, and Screen off, which turns it back on.
+func (a *App) function(action string) {
 	if a.dark && !fnMusic(action) && action != keys.FnScreen {
 		return
 	}
@@ -97,6 +127,8 @@ func (a *App) function(b input.Button) {
 		if p.State().Queued {
 			a.showNowPlaying()
 		}
+	case keys.FnAlbum:
+		a.goToAlbum(p.State())
 	}
 	a.dirty = true
 }
@@ -117,4 +149,45 @@ func repeatName(r player.Repeat) string {
 		return "all"
 	}
 	return "off"
+}
+
+// goToAlbum opens the album of the song playing on the Library tab, or for
+// an audiobook its chapters on the Audiobooks tab. A song streamed opens
+// your copy of its album, if the library has one.
+func (a *App) goToAlbum(s player.State) {
+	if !s.Queued {
+		return
+	}
+	t := s.Track
+	if audiobooks.IsBook(t.Path) {
+		if b, ok := audiobooks.Lookup(t.Path); ok && a.books != nil {
+			a.openOn(widgets.TabAudiobooks, a.books.Chapters(b))
+			return
+		}
+	}
+	var al *library.Album
+	if a.ix != nil {
+		if t.Path != "" {
+			al = a.ix.AlbumOf(t.Path)
+		}
+		if al == nil && t.Album != "" {
+			al = a.ix.Album(cmp.Or(t.AlbumArtist, t.Artist), t.Album)
+		}
+	}
+	if al == nil {
+		a.Toast("This song's album isn't in your library")
+		return
+	}
+	a.openOn(widgets.TabLibrary, browse.NewAlbumPage(a, a.player, al))
+}
+
+// openOn shows page on tab, closing Now Playing or the Queue if open; with
+// the tab hidden, on the tab shown.
+func (a *App) openOn(tab int, page screens.Screen) {
+	if slices.Contains(a.shell.tabs(), tab) {
+		a.ShowTab(tab)
+	} else if a.shell.open >= 0 {
+		a.shell.closeOverlay(time.Now())
+	}
+	a.Push(page)
 }

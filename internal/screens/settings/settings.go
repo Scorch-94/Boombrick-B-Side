@@ -106,6 +106,7 @@ const (
 	rowClock
 	rowF1
 	rowF2
+	rowBoth
 	rowLock
 	rowHome
 	rowTabs
@@ -180,6 +181,7 @@ var fnActions = []choice{
 	{"Screen off", "", keys.FnScreen},
 	{"Add to playlist", "", keys.FnPlaylist},
 	{"Now Playing", "", keys.FnNowPlaying},
+	{"Go to album", "", keys.FnAlbum},
 }
 
 // fnIndex is the index in fnActions of the action key keeps.
@@ -209,7 +211,7 @@ type Screen struct {
 	quality      int // and Download quality's
 	albums       int // and Album view's
 	clock        int // and Clock's
-	f1, f2       int // and the function buttons'
+	f1, f2, both int // and the function buttons'
 
 	sleeps  []choice
 	sleep   player.Sleep // the timer as its row last showed it
@@ -249,6 +251,7 @@ func New(opts Options) *Screen {
 		rowClock:        {Icon: "clock", Label: "Clock"},
 		rowF1:           {Icon: "circleplay", Label: "F1 button"},
 		rowF2:           {Icon: "circleplay", Label: "F2 button"},
+		rowBoth:         {Icon: "circleplay", Label: "F1 + F2 together"},
 		rowLock:         {Icon: "power", Label: "Lock buttons with the screen off"},
 		rowHome:         {Icon: "grip", Label: "Home sections", Chevron: true},
 		rowTabs:         {Icon: "blocks", Label: "Top tabs", Chevron: true},
@@ -302,8 +305,9 @@ func (s *Screen) readPrefs() {
 		s.clock = 1
 	}
 	s.rows[rowClock].Value = clocks[s.clock].label
-	s.f1, s.f2 = s.fnIndex(keys.FnF1), s.fnIndex(keys.FnF2)
+	s.f1, s.f2, s.both = s.fnIndex(keys.FnF1), s.fnIndex(keys.FnF2), s.fnIndex(keys.FnBoth)
 	s.rows[rowF1].Value, s.rows[rowF2].Value = fnActions[s.f1].label, fnActions[s.f2].label
+	s.rows[rowBoth].Value = fnActions[s.both].label
 	s.rows[rowLock].Value = onOff(s.opts.Prefs.Bool(keys.LockDark))
 	s.rows[rowLevelling].Value = onOff(s.opts.Prefs.Bool(keys.VolumeLevelling))
 	s.rows[rowPrefer].Value = onOff(s.opts.Prefs.Bool(keys.PreferDownloaded))
@@ -333,7 +337,7 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
-	case rowF1, rowF2, rowLock:
+	case rowF1, rowF2, rowBoth, rowLock:
 		return s.opts.FunctionButtons
 	case rowStream:
 		return s.opts.Spotify != nil && s.on(keys.SpotifyOn)
@@ -419,7 +423,7 @@ func (s *Screen) move(step int, now time.Time) bool {
 // opens Storage, switches levelling, or presses a card's pill.
 func (s *Screen) act(now time.Time) bool {
 	switch s.focus {
-	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock, rowF1, rowF2:
+	case rowStream, rowQuality, rowSleep, rowAlbums, rowClock, rowF1, rowF2, rowBoth:
 		if s.open == s.focus {
 			s.open = -1
 		} else {
@@ -496,10 +500,13 @@ func (s *Screen) choose(step int) bool {
 		}
 		s.opts.Prefs.Set(keys.Clock, clocks[i].value)
 		s.readPrefs()
-	case rowF1, rowF2:
+	case rowF1, rowF2, rowBoth:
 		key, i := keys.FnF1, s.f1+step
-		if s.open == rowF2 {
+		switch s.open {
+		case rowF2:
 			key, i = keys.FnF2, s.f2+step
+		case rowBoth:
+			key, i = keys.FnBoth, s.both+step
 		}
 		if i < 0 || i >= len(fnActions) {
 			return false
@@ -851,6 +858,8 @@ func (s *Screen) options(row int) (choices []choice, chosen int, about string, c
 		return fnActions, s.f1, "The left lit button, from any screen", 3
 	case rowF2:
 		return fnActions, s.f2, "The right lit button, from any screen", 3
+	case rowBoth:
+		return fnActions, s.both, "Both pressed at once. F1 and F2 alone then act as they're let go", 3
 	}
 	return s.sleeps, s.sleepIndex(), "Fades out, then pauses", 4
 }
