@@ -38,7 +38,7 @@ func (s *Librespot) Releases(ctx context.Context) ([]spotify.Release, error) {
 		return nil, classify(err)
 	}
 	sp := sess.Spclient()
-	ameta, err := metadata[metadatapb.Artist](ctx, sp, artists, extmetadatapb.ExtensionKind_ARTIST_V4)
+	ameta, err := podMetadata[metadatapb.Artist](ctx, sp, artists, extmetadatapb.ExtensionKind_ARTIST_V4)
 	if err != nil {
 		return nil, classify(err)
 	}
@@ -65,14 +65,14 @@ func (s *Librespot) Releases(ctx context.Context) ([]spotify.Release, error) {
 			}
 		}
 	}
-	meta, err := metadata[metadatapb.Album](ctx, sp, albums, extmetadatapb.ExtensionKind_ALBUM_V4)
+	meta, err := podMetadata[metadatapb.Album](ctx, sp, albums, extmetadatapb.ExtensionKind_ALBUM_V4)
 	if err != nil {
 		return nil, classify(err)
 	}
 	out := make([]spotify.Release, 0, len(albums))
 	for _, u := range albums {
 		if m := meta[u]; m != nil {
-			out = append(out, release(u, m))
+			out = append(out, newRelease(u, m))
 		}
 	}
 	return latest(out, time.Now()), nil
@@ -86,8 +86,8 @@ func ends[T any](gs []T, n int) []T {
 	return append(slices.Clip(gs[:n]), gs[len(gs)-n:]...)
 }
 
-// release is album u as a release.
-func release(u string, m *metadatapb.Album) spotify.Release {
+// newRelease is album u as a release.
+func newRelease(u string, m *metadatapb.Album) spotify.Release {
 	var names []string
 	for _, a := range m.GetArtist() {
 		if n := a.GetName(); n != "" {

@@ -65,18 +65,18 @@ func TestRelease(t *testing.T) {
 		Date:   &metadatapb.Date{Year: proto.Int32(2026), Month: proto.Int32(11), Day: proto.Int32(26)},
 		Disc:   []*metadatapb.Disc{{Track: []*metadatapb.Track{{}, {}}}},
 	}
-	r := release("spotify:album:x", m)
+	r := newRelease("spotify:album:x", m)
 	if r.Name != "Holiday Favorites" || r.Artist != "Lindsey Stirling, Egzod" || r.Type != "Single" || r.Tracks != 2 ||
 		r.Released != time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC).Unix() {
 		t.Fatalf("release %+v", r)
 	}
 	m.Disc[0].Track = make([]*metadatapb.Track, 5)
-	if r := release("u", m); r.Type != "EP" {
+	if r := newRelease("u", m); r.Type != "EP" {
 		t.Fatalf("a five-song single is %q", r.Type)
 	}
 	m.Type = metadatapb.Album_ALBUM.Enum()
 	m.Date = &metadatapb.Date{Year: proto.Int32(2025)}
-	if r := release("u", m); r.Type != "Album" || r.Released != time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC).Unix() {
+	if r := newRelease("u", m); r.Type != "Album" || r.Released != time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC).Unix() {
 		t.Fatalf("an album with only a year: %+v", r)
 	}
 }

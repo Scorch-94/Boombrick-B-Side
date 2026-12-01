@@ -63,6 +63,7 @@ func (f *fake) Episodes(_ context.Context, uri string) ([]spotify.Episode, error
 func (f *fake) SavePosition(_ context.Context, id string, ms int64, finished bool) error {
 	f.saved = append(f.saved, fmt.Sprintf("%s %d %t", id, ms, finished))
 	return f.err
+}
 func (f *fake) Search(_ context.Context, q string) (spotify.Results, error) {
 	f.asked.q = q
 	return f.results, f.err

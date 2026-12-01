@@ -24,7 +24,6 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
 - **Library management:** Settings → Library lists your duplicate songs and albums, deletes songs and albums from the card, and deletes every download you also have elsewhere in one go. [More below](#library-management).
 - **No duplicate downloads:** YouTube Music marks songs already in your library, from anywhere in your music folder, with "In library", and downloading skips them (X again downloads anyway). Playing one plays your copy.
 - **Library search:** X in the Library searches artists, albums and songs as you type; L2 and R2 show all of them, or only songs, albums or artists.
-- **Spotify search:** X on the Spotify tab searches Spotify for songs, albums and artists. A plays a song or opens an album or artist; Y queues a song.
 - **Shuffle all songs:** at the top of the Library's Songs list, and as a card on Home. It plays only the songs on your SD card, never Spotify streams.
 - **A Home you arrange:** switch each section on or off and put them in your order, in Settings → Home sections. Besides the original's sections, Home can show:
   - **Recently played** and **Most played**: the songs you played last and most, from your SD card and Spotify. A song counts once you've heard half of it, or 30 seconds of a longer one, background play included; A plays the row from that song and Y queues it.
@@ -165,7 +164,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | D-pad Up (Now Playing) | Shuffle on or off |
 | D-pad Down (Now Playing) | Step repeat: off, all, one |
 | L1, R1 | Switch tabs; on Now Playing, previous and next track, or chapter in an audiobook |
-| L2, R2 | Filters in the Library and YouTube Music; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
+| L2, R2 | Filters in the Library, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
 | Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it |
 | Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Bluetooth devices, Settings, quit |

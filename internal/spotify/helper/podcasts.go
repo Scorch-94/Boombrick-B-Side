@@ -55,7 +55,7 @@ func (s *Librespot) Shows(ctx context.Context) ([]spotify.Show, error) {
 	if err != nil {
 		return nil, classify(err)
 	}
-	meta, err := metadata[metadatapb.Show](ctx, sess.Spclient(), uris, extmetadatapb.ExtensionKind_SHOW_V4)
+	meta, err := podMetadata[metadatapb.Show](ctx, sess.Spclient(), uris, extmetadatapb.ExtensionKind_SHOW_V4)
 	if err != nil {
 		return nil, classify(err)
 	}
@@ -99,7 +99,7 @@ func (s *Librespot) Episodes(ctx context.Context, uri string) ([]spotify.Episode
 	if err != nil {
 		return nil, classify(err)
 	}
-	meta, err := metadata[metadatapb.Episode](ctx, sess.Spclient(), uris, extmetadatapb.ExtensionKind_EPISODE_V4)
+	meta, err := podMetadata[metadatapb.Episode](ctx, sess.Spclient(), uris, extmetadatapb.ExtensionKind_EPISODE_V4)
 	if err != nil {
 		return nil, classify(err)
 	}
@@ -258,7 +258,7 @@ func newestEpisodes(ctx context.Context, sess *session.Session, uris []string) (
 		return uris, nil
 	}
 	first, last := uris[0], uris[len(uris)-1]
-	meta, err := metadata[metadatapb.Episode](ctx, sess.Spclient(), []string{first, last}, extmetadatapb.ExtensionKind_EPISODE_V4)
+	meta, err := podMetadata[metadatapb.Episode](ctx, sess.Spclient(), []string{first, last}, extmetadatapb.ExtensionKind_EPISODE_V4)
 	if err != nil {
 		return nil, err
 	}
@@ -406,9 +406,9 @@ func parsePage(b []byte) ([]*collectionpb.CollectionItem, string, error) {
 	return items, next, nil
 }
 
-// metadata fetches the extension kind of each URI, in batches, by URI.
+// podMetadata fetches the extension kind of each URI, in batches, by URI.
 // Those Spotify has none for are left out.
-func metadata[T any, PT interface {
+func podMetadata[T any, PT interface {
 	*T
 	proto.Message
 }](ctx context.Context, sp *spclient.Spclient, uris []string, kind extmetadatapb.ExtensionKind) (map[string]*T, error) {
