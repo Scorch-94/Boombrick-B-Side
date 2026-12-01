@@ -7,7 +7,7 @@
   "repo_url": "https://github.com/Scorch-94/Boombrick-B-Side",
   "release_filename": "Boombrick-B-Side-PakStore.zip",
   "changelog": {
-    "v0.7.13": "Spotify search is now Boombrick's own: the top songs as you type, Songs, Albums and Artists with L2 and R2, artist pages, and X to import a song. A bolt by the battery shows when the Brick is charging.",
+    "v0.7.13": "Spotify search is now Boombrick's own: the top songs as you type, Songs, Albums and Artists with L2 and R2, artist pages, and X to import a song. A lightning bolt on the battery icon shows when the Brick is charging.",
     "v0.7.12": "Library search filters by songs, albums or artists with L2 and R2, and Search is a new function-button action. Bluetooth devices in the quick menu: connect or disconnect the devices paired in NextUI, the last used first. New function button actions: Bluetooth devices and Reconnect last device. Settings: F1, F2 and F1 + F2 now share one Function keys page, with a tab for each (L1/R1). Function buttons: a long press for F1 and F2, half a second held.",
     "v0.7.11": "F1, F2, both together and a double tap of each can be set to an action in Settings, and Lock buttons with the screen off keeps pocket presses from skipping. Fixes Bluetooth headphones going silent after a long pause: the sound output is opened afresh when you play on.",
     "v0.7.10": "New Stats row on Home: time listened, songs played, streak, top artist and song, and your library's size. Times over an hour show hours (1:15:12). Continue listening, the Podcasts tab and the Audiobooks tab now pick things up from the same place, and something already playing or paused carries on where it is.",

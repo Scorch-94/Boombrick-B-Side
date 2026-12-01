@@ -45,7 +45,7 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
 
 Compared with the original Boombrick:
 
-- **Charging:** a bolt shows before the battery's percentage in the status bar while the Brick is charging, or full on the charger.
+- **Charging:** a lightning bolt shows on the battery icon in the status bar while the Brick is charging, or full on the charger.
 - **Times over an hour show hours:** 1:15:12 rather than 75:12, on Now Playing and in lists.
 - **Now Playing controls:**
   - Left and Right are previous and next track.

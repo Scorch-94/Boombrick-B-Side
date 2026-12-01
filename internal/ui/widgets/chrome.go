@@ -99,9 +99,6 @@ func StatusBar(u *ui.Context) {
 		pct = batteryText.text
 		pw = u.TextWidth(pct, text.ChromeTnum)
 		total += 22 + pw + 8 + 40
-		if s.Charging {
-			total += boltW + 4
-		}
 	}
 	right := float32(theme.ScreenW) - 28 - total
 
@@ -133,30 +130,33 @@ func StatusBar(u *ui.Context) {
 		x += nameW + 22
 	}
 	if s.Battery >= 0 {
-		if s.Charging {
-			u.Icon("zap", boltW, 2, true, x, (h-boltW)/2, theme.Paper)
-			x += boltW + 4
-		}
 		u.Text(pct, text.ChromeTnum, x, ty, theme.Paper)
-		Battery(u, x+pw+8, (h-18)/2, s.Battery)
+		Battery(u, x+pw+8, (h-18)/2, s.Battery, s.Charging)
 	}
 }
 
 // lockW is the lock icon's size in the status bar, and boltW the charging
-// bolt's, before the battery's percentage.
+// bolt's, over the battery glyph.
 const (
 	lockW = 22
-	boltW = 20
+	boltW = 18
 )
 
-// Battery draws the 34 x 18 battery glyph and its terminal, 40 px wide in all.
-func Battery(u *ui.Context, x, y float32, percent int) {
+// Battery draws the 34 x 18 battery glyph and its terminal, 40 px wide in all;
+// charging, with a bolt over its middle, edged in the ground's colour so it
+// shows over the charge and over the empty part alike.
+func Battery(u *ui.Context, x, y float32, percent int, charging bool) {
 	box := gfx.Rect{X: x, Y: y, W: 34, H: 18}
 	u.Shape(raster.Shape{W: 34, H: 18, Radius: 5, Kind: raster.Ring, RingOffset: -2, RingWidth: 2}, box, theme.Paper)
 	if p := float32(min(max(percent, 0), 100)) / 100; p > 0 {
 		u.Fill(gfx.Rect{X: x + 4, Y: y + 4, W: 26 * p, H: 10}, theme.Paper)
 	}
 	u.Fill(gfx.Rect{X: x + 37, Y: y + 6, W: 3, H: 6}, theme.Paper)
+	if charging {
+		bx, by := x+17-boltW/2, y+9-boltW/2
+		u.Icon("zap", boltW, 5, true, bx, by, theme.Ground)
+		u.Icon("zap", boltW, 0, true, bx, by, theme.Paper)
+	}
 }
 
 // Tabs draws the tab row under the status bar: the tabs shown, tab active
