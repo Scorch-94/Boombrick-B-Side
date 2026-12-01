@@ -28,6 +28,7 @@ type Status struct {
 	Online     bool
 	Bluetooth  string
 	Battery    int
+	Charging   bool // a bolt shows by the battery
 	Locked     bool // the buttons are locked with the screen off: a lock shows first on the right
 }
 

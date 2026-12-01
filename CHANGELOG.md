@@ -5,6 +5,7 @@ All notable changes to Boombrick. Versions match the release tags.
 ## [v0.7.13]
 
 - Spotify search is now Boombrick's own, from its 0.7.0 release, in place of B-Side's, which didn't work. X on the Spotify tab opens it. The top songs show as you type, and Start shows everything found; L2 and R2 switch between Songs, Albums and Artists. A plays the songs found from the one you're on, Y adds a song to the queue and X imports it to your downloads. An album opens like a playlist, and an artist has a page of their own, with their top songs and albums.
+- Status bar: a bolt shows before the battery's percentage while the Brick is charging, and while it's full on the charger.
 
 ## [v0.7.12]
 

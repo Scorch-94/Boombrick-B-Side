@@ -832,9 +832,10 @@ func (a *App) poll() {
 	case s := <-a.statuses:
 		if !a.status {
 			a.status = true
-			a.opts.Log.Info("status", "battery", s.Battery, "online", s.Online)
+			a.opts.Log.Info("status", "battery", s.Battery, "charging", s.Charging, "online", s.Online)
 		}
 		a.ui.Status.Battery, a.ui.Status.Online, a.ui.Status.Bluetooth = s.Battery, s.Online, s.Bluetooth
+		a.ui.Status.Charging = s.Charging
 		a.dirty = true
 	default:
 	}

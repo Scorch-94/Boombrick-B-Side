@@ -99,6 +99,9 @@ func StatusBar(u *ui.Context) {
 		pct = batteryText.text
 		pw = u.TextWidth(pct, text.ChromeTnum)
 		total += 22 + pw + 8 + 40
+		if s.Charging {
+			total += boltW + 4
+		}
 	}
 	right := float32(theme.ScreenW) - 28 - total
 
@@ -130,13 +133,21 @@ func StatusBar(u *ui.Context) {
 		x += nameW + 22
 	}
 	if s.Battery >= 0 {
+		if s.Charging {
+			u.Icon("zap", boltW, 2, true, x, (h-boltW)/2, theme.Paper)
+			x += boltW + 4
+		}
 		u.Text(pct, text.ChromeTnum, x, ty, theme.Paper)
 		Battery(u, x+pw+8, (h-18)/2, s.Battery)
 	}
 }
 
-// lockW is the lock icon's size in the status bar.
-const lockW = 22
+// lockW is the lock icon's size in the status bar, and boltW the charging
+// bolt's, before the battery's percentage.
+const (
+	lockW = 22
+	boltW = 20
+)
 
 // Battery draws the 34 x 18 battery glyph and its terminal, 40 px wide in all.
 func Battery(u *ui.Context, x, y float32, percent int) {

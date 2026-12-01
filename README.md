@@ -43,6 +43,7 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
 
 ## Smaller changes
 
+- **Charging:** a bolt shows before the battery's percentage in the status bar while the Brick is charging, or full on the charger.
 Compared with the original Boombrick:
 
 - **Times over an hour show hours:** 1:15:12 rather than 75:12, on Now Playing and in lists.

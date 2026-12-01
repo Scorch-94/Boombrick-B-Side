@@ -68,6 +68,16 @@ func TestStatusBarLongTitle(t *testing.T) {
 	uitest.Golden(t, "status-long-title", off.Image())
 }
 
+// Charging, a bolt shows before the percentage, and the rest moves left to
+// make room.
+func TestStatusBarCharging(t *testing.T) {
+	u, off := uitest.NewContext(t, theme.DeviceW, int(StatusHeight*theme.Scale))
+	u.Status = ui.Status{Time: "21:07", NowPlaying: "Low Tide Radio", Online: true, Bluetooth: "Kite Buds",
+		Battery: 64, Charging: true, Locked: true}
+	StatusBar(u)
+	uitest.Golden(t, "status-charging", off.Image())
+}
+
 func TestStatusBarOffline(t *testing.T) {
 	u, off := uitest.NewContext(t, theme.DeviceW, int(StatusHeight*theme.Scale))
 	u.Status = ui.Status{Time: "21:07", Battery: 23}

@@ -43,6 +43,21 @@ func TestReadStatus(t *testing.T) {
 			"power_supply/BAT0/type":     "Battery",
 			"power_supply/BAT0/capacity": "8",
 		}, Status{Battery: 8}},
+		{"charging", map[string]string{
+			"power_supply/axp2202-battery/type":     "Battery",
+			"power_supply/axp2202-battery/capacity": "41",
+			"power_supply/axp2202-battery/status":   "Charging",
+		}, Status{Battery: 41, Charging: true}},
+		{"full on the charger", map[string]string{
+			"power_supply/axp2202-battery/type":     "Battery",
+			"power_supply/axp2202-battery/capacity": "100",
+			"power_supply/axp2202-battery/status":   "Full",
+		}, Status{Battery: 100, Charging: true}},
+		{"discharging", map[string]string{
+			"power_supply/axp2202-battery/type":     "Battery",
+			"power_supply/axp2202-battery/capacity": "41",
+			"power_supply/axp2202-battery/status":   "Discharging",
+		}, Status{Battery: 41}},
 		{"the first battery counts", map[string]string{
 			"power_supply/BAT0/type":     "Battery",
 			"power_supply/BAT0/capacity": "8",
