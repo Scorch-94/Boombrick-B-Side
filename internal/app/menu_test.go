@@ -259,6 +259,26 @@ func TestTheDpadWithTheScreenOff(t *testing.T) {
 	}
 }
 
+type cpuModes struct{ got []bool }
+
+func (c *cpuModes) Save(on bool) { c.got = append(c.got, on) }
+
+// With the setting on, the screen going off puts the CPU in power save, and
+// coming on takes it out; with it off, the CPU stays as it is.
+func TestPowerSaveWithTheScreenOff(t *testing.T) {
+	a, _ := darkApp(&lamp{})
+	prefs := switchPrefs{keys.DarkPowerSave: "true"}
+	cpu := &cpuModes{}
+	a.opts.Prefs, a.opts.CPU = prefs, cpu
+	a.setDark(true)
+	a.setDark(false)
+	prefs[keys.DarkPowerSave] = "false"
+	a.setDark(true)
+	if !slices.Equal(cpu.got, []bool{true, false, false}) {
+		t.Fatalf("the CPU was asked for %v", cpu.got)
+	}
+}
+
 // With the backlight off nothing is drawn, however often something changes;
 // the test's context has no canvas, so a frame would panic.
 func TestNothingIsDrawnWithTheLightOff(t *testing.T) {

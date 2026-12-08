@@ -500,6 +500,10 @@ func run(started time.Time) error {
 			})
 		},
 	}
+	if cpu := platform.NewCPUSaver(log); cpu != nil {
+		defer cpu.Close() // the usual speed back on quitting
+		opts.CPU = cpu    // a nil *CPUSaver would make a CPU that isn't nil
+	}
 	if volume != nil {
 		opts.Volume = volume // a nil *VolumeWatcher would make a Volume that isn't nil
 	}

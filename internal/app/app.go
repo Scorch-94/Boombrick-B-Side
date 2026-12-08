@@ -114,6 +114,9 @@ type Options struct {
 	// Backlight turns the screen's light off and on. Without it, or when it
 	// fails, a screen turned off is drawn black instead, as on a desktop.
 	Backlight Backlight
+	// CPU puts the CPU in power save while the screen is off, when Settings
+	// says to; nil: it stays as it is.
+	CPU interface{ Save(on bool) }
 	// BluetoothDevices reconnects devices paired before, from the quick
 	// menu's Bluetooth devices and the function buttons; nil: neither.
 	BluetoothDevices btscreen.Manager
@@ -1490,6 +1493,9 @@ func (a *App) setDark(dark bool) {
 	}
 	if a.opts.Volume != nil {
 		a.opts.Volume.Pause(dark)
+	}
+	if a.opts.CPU != nil {
+		a.opts.CPU.Save(dark && a.opts.Prefs != nil && a.opts.Prefs.Bool(keys.DarkPowerSave))
 	}
 	if !dark {
 		a.opts.Log.Info("screen on")

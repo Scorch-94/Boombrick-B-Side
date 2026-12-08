@@ -772,4 +772,11 @@ func TestFunctionKeysPage(t *testing.T) {
 	if !e.prefs.Bool(keys.DarkDpad) || e.s.rows[rowDarkDpad].Value != "On" {
 		t.Fatalf("D-pad %v, says %q", e.prefs.Bool(keys.DarkDpad), e.s.rows[rowDarkDpad].Value)
 	}
+	e.s.Handle(press(input.Down), t0)
+	e.s.Handle(press(input.A), t0)
+	if e.s.focus != rowPowerSave || !e.prefs.Bool(keys.DarkPowerSave) || e.s.rows[rowPowerSave].Value != "On" {
+		t.Fatalf("power save: focus %d, %v, says %q", e.s.focus, e.prefs.Bool(keys.DarkPowerSave), e.s.rows[rowPowerSave].Value)
+	}
+	render(t, e, t0) // the scroll follows focus as a frame draws
+	uitest.Golden(t, "settings-power-save", render(t, e, t0.Add(time.Second)))
 }

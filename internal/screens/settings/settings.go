@@ -115,6 +115,7 @@ const (
 	rowBoth
 	rowLock
 	rowDarkDpad
+	rowPowerSave
 	rowHome
 	rowTabs
 	rowLibrary
@@ -278,9 +279,11 @@ func New(opts Options) *Screen {
 		rowBoth:         {Icon: "circleplay", Label: "Pressed together"},
 		rowLock:         {Icon: "power", Label: "Lock buttons with the screen off"},
 		rowDarkDpad:     {Icon: "updown", Label: "D-pad skips with the screen off"},
-		rowHome:         {Icon: "grip", Label: "Home sections", Chevron: true},
-		rowTabs:         {Icon: "blocks", Label: "Top tabs", Chevron: true},
-		rowLibrary:      {Icon: "folder", Label: "Library", Chevron: true},
+		rowPowerSave: {Icon: "moon", Label: "Save power with the screen off",
+			Detail: "Slows the CPU. Play, pause and skip may react a little later"},
+		rowHome:    {Icon: "grip", Label: "Home sections", Chevron: true},
+		rowTabs:    {Icon: "blocks", Label: "Top tabs", Chevron: true},
+		rowLibrary: {Icon: "folder", Label: "Library", Chevron: true},
 	}
 	for _, m := range player.SleepModes {
 		s.sleeps = append(s.sleeps, choice{label: screens.SleepLabel(m)})
@@ -349,6 +352,7 @@ func (s *Screen) readPrefs() {
 	}
 	s.rows[rowLock].Value = onOff(s.opts.Prefs.Bool(keys.LockDark))
 	s.rows[rowDarkDpad].Value = onOff(s.opts.Prefs.Bool(keys.DarkDpad))
+	s.rows[rowPowerSave].Value = onOff(s.opts.Prefs.Bool(keys.DarkPowerSave))
 	s.rows[rowLevelling].Value = onOff(s.opts.Prefs.Bool(keys.VolumeLevelling))
 	s.rows[rowPrefer].Value = onOff(s.opts.Prefs.Bool(keys.PreferDownloaded))
 	for _, k := range []string{keys.SpotifyOn, keys.YouTubeOn} {
@@ -377,7 +381,7 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
-	case rowFn, rowLock, rowDarkDpad:
+	case rowFn, rowLock, rowDarkDpad, rowPowerSave:
 		return s.opts.FunctionButtons
 	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowF1Long, rowF2Long:
 		return false // on the Function keys page
@@ -507,6 +511,9 @@ func (s *Screen) act(now time.Time) bool {
 		s.readPrefs()
 	case rowDarkDpad:
 		s.opts.Prefs.SetBool(keys.DarkDpad, !s.opts.Prefs.Bool(keys.DarkDpad))
+		s.readPrefs()
+	case rowPowerSave:
+		s.opts.Prefs.SetBool(keys.DarkPowerSave, !s.opts.Prefs.Bool(keys.DarkPowerSave))
 		s.readPrefs()
 	case pillTool:
 		if s.toolFor.d.Updating {
@@ -746,6 +753,9 @@ func (s *Screen) Draw(u *ui.Context) {
 			continue
 		}
 		box := gfx.Rect{X: side - rowInset, Y: at + y, W: theme.ScreenW - 2*(side-rowInset), H: widgets.SettingHeight}
+		if s.rows[i].Detail != "" {
+			box.H = widgets.SettingDetailHeight
+		}
 		if s.open == i {
 			box.H = s.panelHeight(u, i)
 			s.drawPanel(u, i, box)
@@ -1009,7 +1019,7 @@ func (s *Screen) hint() []widgets.Hint {
 		h = []widgets.Hint{{Key: "◀ ▶", Label: "Choose"}, {Key: "A", Label: "Done"}}
 	case k.item == rowStorage, k.item == rowFn, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
 		h = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "B", Label: "Back"}}
-	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock, k.item == rowDarkDpad:
+	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock, k.item == rowDarkDpad, k.item == rowPowerSave:
 		h = []widgets.Hint{{Key: "A", Label: "Switch"}, {Key: "B", Label: "Back"}}
 	case k.item == pillTool, k.item == pillApp:
 		h = []widgets.Hint{{Key: "A", Label: "Update"}, {Key: "B", Label: "Back"}}
