@@ -278,15 +278,14 @@ func TestPlaylistPagePlaysShufflesAndQueues(t *testing.T) {
 	p.state.Track = Tracks(road)[1]
 	uitest.Golden(t, "spotify-playlist", render(t, pg))
 
-	pg.Handle(press(input.A), t0) // Play
-	pg.Handle(press(input.Right), t0)
-	pg.Handle(press(input.A), t0) // Shuffle
-	pg.Handle(press(input.Right), t0)
+	pg.Handle(press(input.A), t0) // the first song: focus starts there
+	if pg.Handle(press(input.Left), t0) {
+		t.Fatal("Left went somewhere: there are no pills")
+	}
 	pg.Handle(press(input.Down), t0)
 	pg.Handle(press(input.A), t0) // the second song
 	pg.Handle(press(input.Y), t0)
-	if len(p.played) != 3 || p.played[0] != "4Q0qVhFQa7j6jRKzo3HDmP@0" || p.played[1][0] != '~' ||
-		p.played[2] != "2IRZnDFmlqMuOrYOLnZZyc@1" {
+	if len(p.played) != 2 || p.played[0] != "4Q0qVhFQa7j6jRKzo3HDmP@0" || p.played[1] != "2IRZnDFmlqMuOrYOLnZZyc@1" {
 		t.Fatalf("played %v", p.played)
 	}
 	if !reflect.DeepEqual(p.queued, [][]string{{"2IRZnDFmlqMuOrYOLnZZyc"}}) || len(nav.toasts) != 1 {
@@ -393,21 +392,24 @@ func TestTabWithImport(t *testing.T) {
 	}
 }
 
-// A playlist's songs with a file are marked; X imports it.
+// A playlist's songs with a file are marked; Select imports it, and takes
+// Select from the queue only while it can.
 func TestPlaylistPageMarksAndImports(t *testing.T) {
 	nav := &fakeNav{}
 	e, _, _ := importEnv(nav, signedIn())
 	pg := NewPlaylistPage(e, lists[1])
 	uitest.Golden(t, "spotify-playlist-import", render(t, pg))
 	e.Online = func() bool { return false }
-	pg.Handle(press(input.X), t0)
-	if len(nav.pushed) != 0 {
-		t.Fatal("X imported offline")
+	if pg.Claims(input.Select) || pg.Handle(press(input.Select), t0) || len(nav.pushed) != 0 {
+		t.Fatal("Select imported offline")
 	}
 	e.Online = func() bool { return true }
-	pg.Handle(press(input.X), t0)
+	if !pg.Claims(input.Select) {
+		t.Fatal("Select isn't claimed online")
+	}
+	pg.Handle(press(input.Select), t0)
 	if len(nav.pushed) != 1 {
-		t.Fatal("X opened nothing")
+		t.Fatal("Select opened nothing")
 	}
 	if r, ok := nav.pushed[0].(*Review); !ok || !r.first || r.pls[0].URI != lists[1].URI {
 		t.Fatalf("X opened %+v", nav.pushed[0])
@@ -421,11 +423,9 @@ func TestPlaylistPageImportsTheSongFocused(t *testing.T) {
 	e, im, _ := importEnv(nav, signedIn())
 	pg := NewPlaylistPage(e, lists[1])
 	render(t, pg)
-	pg.Handle(press(input.Right), t0)
-	pg.Handle(press(input.Right), t0) // onto the songs
-	pg.Handle(press(input.Down), t0)  // Going Bad
+	pg.Handle(press(input.Down), t0) // Going Bad
 	u, _ := uitest.NewContext(t, theme.DeviceW, theme.DeviceH)
-	h := pg.songHints()
+	h := pageImportHints
 	if !slices.Contains(h, widgets.Hint{Key: "X", Label: "Import song"}) {
 		t.Fatalf("on a song, the hints are %v", h)
 	}

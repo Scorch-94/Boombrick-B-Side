@@ -1,7 +1,6 @@
 package spotify
 
 import (
-	"math/rand/v2"
 	"strconv"
 	"strings"
 	"time"
@@ -12,38 +11,27 @@ import (
 	"github.com/ujjwal313/boombrick/internal/spotify"
 	"github.com/ujjwal313/boombrick/internal/theme"
 	"github.com/ujjwal313/boombrick/internal/ui"
-	"github.com/ujjwal313/boombrick/internal/ui/anim"
 	"github.com/ujjwal313/boombrick/internal/ui/gfx"
 	"github.com/ujjwal313/boombrick/internal/ui/text"
 	"github.com/ujjwal313/boombrick/internal/ui/views"
 	"github.com/ujjwal313/boombrick/internal/ui/widgets"
 )
 
-// The page's pills: Play, and Shuffle as an icon alone, as on the Library's
-// album page.
-const (
-	playPill = iota
-	shufflePill
-	pillCount
-)
-
 // The page's hints, kept so that no frame builds them; with importing, X
-// Import comes before Back.
+// imports the song and Select all of them, in place of Tabs.
 var (
-	trackHints = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint}
-	pillHints  = [pillCount][]widgets.Hint{
-		playPill:    {{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint},
-		shufflePill: {{Key: "A", Label: "Shuffle"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint},
-	}
-	importHint     = widgets.Hint{Key: "X", Label: "Import"}
-	songImportHint = widgets.Hint{Key: "X", Label: "Import song"}
+	trackHints  = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint}
+	pageImportHints = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Queue"}, {Key: "X", Label: "Import song"},
+		{Key: "Select", Label: "Import all"}, backHint}
 	waitHints      = []widgets.Hint{backHint, tabsHint}
+	songImportHint = widgets.Hint{Key: "X", Label: "Import song"}
 	retryPageHints = []widgets.Hint{{Key: "X", Label: "Retry"}, backHint, tabsHint}
 )
 
 // PlaylistPage shows a playlist, or Liked Songs, as the Library shows an
-// album: its picture, details and pills on the left, its songs on the right,
-// marked when they have a file. Focus starts on the Play pill.
+// album: its picture and details on the left, its songs on the right, marked
+// when they have a file. As on the Library's album pages, there are no Play
+// or Shuffle pills: focus starts on the first song.
 type PlaylistPage struct {
 	e      *Env
 	pl     spotify.Playlist
@@ -58,11 +46,7 @@ type PlaylistPage struct {
 	arts   []widgets.ArtSpec
 	count  string // "42 songs · 2 h 31 min", once the songs have come
 	list   views.Grid
-	onList bool
-	pill   int
-	pills  [pillCount]anim.Value
 	msg    widgets.Wrapped
-	hints  map[[2]int][]widgets.Hint // by pill (or -1 on the list) and whether importing
 }
 
 // NewPlaylistPage opens playlist pl.
@@ -89,11 +73,9 @@ func NewAlbumPage(e *Env, a spotify.Album) *PlaylistPage {
 }
 
 func newPage(e *Env, pl spotify.Playlist, who string, a widgets.ArtSpec) *PlaylistPage {
-	pg := &PlaylistPage{e: e, pl: pl, who: who, art: a, hints: map[[2]int][]widgets.Hint{},
+	pg := &PlaylistPage{e: e, pl: pl, who: who, art: a,
 		list: views.Grid{Cols: 1, CellW: theme.ScreenW - screens.Side - screens.PageListX, CellH: widgets.RowHeight,
 			Pad: screens.Pad, ViewH: screens.ContentBot - screens.ContentTop}}
-	pg.list.SetActive(false, time.Time{})
-	pg.pills[playPill].Set(1)
 	return pg
 }
 
@@ -115,12 +97,19 @@ func (pg *PlaylistPage) load() {
 	}
 	pg.count = screens.SongsAndTime(len(ts), length)
 	pg.list.SetCount(len(ts))
-	pg.list.SetActive(pg.onList, time.Time{})
 }
 
-// Handle moves between the pills and the songs, plays with A and queues
-// with Y. X imports the playlist from the pills and the song focused from
-// the songs, or asks again for songs that couldn't be had.
+// importing is whether X and Select import: with the songs come and an
+// import able to start.
+func (pg *PlaylistPage) importing() bool { return pg.have && len(pg.tracks) > 0 && pg.e.CanImport() }
+
+// Claims takes Select, which opens the queue elsewhere, to import all the
+// songs.
+func (pg *PlaylistPage) Claims(b input.Button) bool { return b == input.Select && pg.importing() }
+
+// Handle moves along the songs, plays from the focused one with A and queues
+// it with Y. X imports the song focused and Select all of them, or X asks
+// again for songs that couldn't be had.
 func (pg *PlaylistPage) Handle(ev input.Event, now time.Time) bool {
 	if ev.Kind == input.Release {
 		return false
@@ -129,95 +118,44 @@ func (pg *PlaylistPage) Handle(ev input.Event, now time.Time) bool {
 	if ev.Kind == input.Press {
 		switch ev.Button {
 		case input.A:
-			return pg.play()
+			if len(pg.queue) == 0 {
+				return false
+			}
+			pg.e.Player.SetShuffle(false)
+			pg.e.Player.Play(pg.queue, pg.list.Focus())
+			return true
 		case input.Y:
-			return pg.enqueue()
+			if len(pg.queue) == 0 {
+				return false
+			}
+			f := pg.list.Focus()
+			pg.e.Player.Enqueue(pg.queue[f : f+1 : f+1])
+			pg.e.Nav.Toast(screens.AddedToQueue)
+			return true
 		case input.X:
 			switch {
 			case !pg.have && pg.err != nil:
 				pg.e.Src.Retry()
-			case pg.have && pg.e.CanImport() && pg.onList:
+			case pg.importing():
 				pg.e.Nav.Push(NewSongReview(pg.e, pg.tracks[pg.list.Focus()]))
-			case pg.have && pg.e.CanImport():
-				pg.e.Nav.Push(NewReview(pg.e, []spotify.Playlist{pg.pl}, true))
 			default:
 				return false
 			}
 			return true
-		}
-	}
-	if pg.onList {
-		if pg.list.Move(ev.Button, now) {
+		case input.Select:
+			if !pg.importing() {
+				return false
+			}
+			pg.e.Nav.Push(NewReview(pg.e, []spotify.Playlist{pg.pl}, true))
 			return true
 		}
-		if ev.Button != input.Left {
-			return false
-		}
-		pg.onList = false
-		pg.list.SetActive(false, now)
-		pg.pills[pg.pill].To(1, now, anim.Focus, anim.EaseOutCubic)
-		return true
 	}
-	next := pg.pill
-	switch ev.Button {
-	case input.Left:
-		next--
-	case input.Right:
-		next++
-	default:
-		return false
-	}
-	switch {
-	case next == pillCount && len(pg.queue) > 0:
-		pg.pills[pg.pill].To(0, now, anim.Focus, anim.EaseOutCubic)
-		pg.onList = true
-		pg.list.SetActive(true, now)
-	case next >= 0 && next < pillCount:
-		pg.pills[pg.pill].To(0, now, anim.Focus, anim.EaseOutCubic)
-		pg.pill = next
-		pg.pills[next].To(1, now, anim.Focus, anim.EaseOutCubic)
-	default:
-		return false
-	}
-	return true
+	return pg.list.Move(ev.Button, now)
 }
 
-func (pg *PlaylistPage) play() bool {
-	if len(pg.queue) == 0 {
-		return false
-	}
-	p := pg.e.Player
-	switch {
-	case pg.onList:
-		p.SetShuffle(false)
-		p.Play(pg.queue, pg.list.Focus())
-	case pg.pill == playPill:
-		p.SetShuffle(false)
-		p.Play(pg.queue, 0)
-	default:
-		p.SetShuffle(true)
-		p.Play(pg.queue, rand.IntN(len(pg.queue)))
-	}
-	return true
-}
-
-func (pg *PlaylistPage) enqueue() bool {
-	if len(pg.queue) == 0 {
-		return false
-	}
-	ts := pg.queue
-	if pg.onList {
-		f := pg.list.Focus()
-		ts = ts[f : f+1 : f+1]
-	}
-	pg.e.Player.Enqueue(ts)
-	pg.e.Nav.Toast(screens.AddedToQueue)
-	return true
-}
-
-// Animating reports whether focus or the list is moving.
+// Animating reports whether the list is moving.
 func (pg *PlaylistPage) Animating(now time.Time) bool {
-	return pg.list.Animating(now) || !pg.pills[playPill].Done(now) || !pg.pills[shufflePill].Done(now)
+	return pg.list.Animating(now)
 }
 
 // Draw renders the frame.
@@ -239,9 +177,11 @@ func (pg *PlaylistPage) Draw(u *ui.Context) {
 	var hints []widgets.Hint
 	switch {
 	case len(pg.queue) > 0:
-		pg.drawPills(u)
 		pg.drawSongs(u)
-		hints = pg.songHints()
+		hints = trackHints
+		if pg.importing() {
+			hints = pageImportHints
+		}
 	default:
 		s := "Loading…"
 		hints = waitHints
@@ -259,42 +199,6 @@ func (pg *PlaylistPage) Draw(u *ui.Context) {
 	widgets.StatusBar(u)
 	widgets.Tabs(u, tab)
 	widgets.HintBar(u, hints)
-}
-
-// songHints are the hints with songs to show: a song's or a pill's, with X
-// Import when an import may start.
-func (pg *PlaylistPage) songHints() []widgets.Hint {
-	k := [2]int{pg.pill, 0}
-	if pg.onList {
-		k[0] = -1
-	}
-	imp := pg.e.CanImport()
-	if imp {
-		k[1] = 1
-	}
-	if h, ok := pg.hints[k]; ok {
-		return h
-	}
-	h, x := trackHints, songImportHint
-	if !pg.onList {
-		h, x = pillHints[pg.pill], importHint
-	}
-	if imp {
-		h = append(append(h[:2:2], x), h[2:]...)
-	}
-	pg.hints[k] = h
-	return h
-}
-
-// drawPills draws Play and the round Shuffle pill along the column's foot.
-func (pg *PlaylistPage) drawPills(u *ui.Context) {
-	y := float32(screens.ContentBot - screens.Pad - widgets.PillHeight)
-	x := float32(screens.Side)
-	k0, k1 := float32(pg.pills[playPill].At(u.Now)), float32(pg.pills[shufflePill].At(u.Now))
-	widgets.PillGlow(u, "play", "Play", x, y, k0)
-	x += widgets.Pill(u, "play", "Play", x, y, k0) + screens.PillGap
-	widgets.PillGlow(u, "shuffle", "", x, y, k1)
-	widgets.Pill(u, "shuffle", "", x, y, k1)
 }
 
 // drawSongs draws the songs: a song with a file is marked, and offline one

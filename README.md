@@ -55,7 +55,7 @@ Compared with the original Boombrick:
   - L1 and R1 still skip as well.
 - **Long text scrolls:** on Now Playing, a title, artist or album too long to fit scrolls to show the rest, rather than ending in "…"; in lists and on cards, the selected item's does, half a second after it's selected.
 - **Now Playing looks:** play/pause is no longer highlighted all the time; each control flashes when its button is pressed. The Lyrics button under the controls is gone: Y Lyrics shows in the hint bar instead.
-- **Album, genre and playlist pages:** they have no Play or Shuffle buttons. They open on the first track; A plays from the track you're on and Y queues it.
+- **Album, genre and playlist pages:** they have no Play or Shuffle buttons, in the Library and on Spotify (playlists, Liked Songs, Latest releases and albums found by a search). They open on the first track; A plays from the track you're on and Y queues it.
 - **Choosing something to play opens Now Playing:** a song, album, playlist, episode or station. B goes back to where you were.
 - **Library albums:** a 4 × 2 grid with smaller covers, rather than three across. The original's view is a setting.
 - **Random albums on Home:** each card shows the album's title and artist.
@@ -157,7 +157,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | D-pad | Move |
 | A | Play or open |
 | B | Back |
-| X | Add to a playlist (Now Playing, album and playlist pages); download (YouTube Music); search (Library, Spotify); start a book over (Audiobooks); move a section (Settings → Home sections) |
+| X | Add to a playlist (Now Playing, album and playlist pages); import the song (a Spotify playlist's or album's page); download (YouTube Music); search (Library, Spotify); start a book over (Audiobooks); move a section (Settings → Home sections) |
 | A (Settings → Library) | Delete the song or album, after a dialog |
 | X (Settings → Library) | Search |
 | Y | Add to the queue; on Now Playing, lyrics, or an audiobook's chapters |
@@ -168,7 +168,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | L1, R1 | Switch tabs; on Now Playing, previous and next track, or chapter in an audiobook |
 | L2, R2 | Filters in the Library, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
-| Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it |
+| Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it; on a Spotify playlist's or album's page, import all its songs |
 | Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Bluetooth devices, Settings, quit |
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
 | Menu + Start | Quit |

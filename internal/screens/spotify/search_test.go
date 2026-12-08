@@ -191,8 +191,8 @@ func TestResultsRetry(t *testing.T) {
 	}
 }
 
-// An album's page shows its artist and year, and X on its pills imports the
-// whole album, as a playlist is imported.
+// An album's page shows its artist and year, and Select imports the whole
+// album, as a playlist is imported.
 func TestAlbumPageImportsTheAlbum(t *testing.T) {
 	nav := &fakeNav{}
 	e, _, _ := importEnv(nav, searching())
@@ -201,9 +201,9 @@ func TestAlbumPageImportsTheAlbum(t *testing.T) {
 	if pg.who != "Radiohead · 1993" {
 		t.Fatalf("the album's line is %q", pg.who)
 	}
-	pg.Handle(press(input.X), t0)
+	pg.Handle(press(input.Select), t0)
 	if r, ok := nav.pushed[0].(*Review); !ok || r.pls[0].URI != honey.URI || r.pls[0].Name != "Pablo Honey" {
-		t.Fatalf("X opened %+v", nav.pushed[0])
+		t.Fatalf("Select opened %+v", nav.pushed[0])
 	}
 }
 
