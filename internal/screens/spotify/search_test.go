@@ -134,7 +134,7 @@ func TestSearchNewAnswerStartsAtTheTop(t *testing.T) {
 	for range 3 {
 		s.Handle(press(input.Down), t0)
 	}
-	s.Handle(press(input.B), t0) // back to the keyboard
+	s.Handle(press(input.B), t0)  // back to the keyboard
 	s.Handle(press(input.R2), t0) // Songs
 	s.query = "abba"
 	render(t, s)

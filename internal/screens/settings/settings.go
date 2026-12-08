@@ -114,6 +114,7 @@ const (
 	rowF2Long
 	rowBoth
 	rowLock
+	rowDarkDpad
 	rowHome
 	rowTabs
 	rowLibrary
@@ -276,6 +277,7 @@ func New(opts Options) *Screen {
 		rowF2Double:     {Icon: "circleplay", Label: "Double press"},
 		rowBoth:         {Icon: "circleplay", Label: "Pressed together"},
 		rowLock:         {Icon: "power", Label: "Lock buttons with the screen off"},
+		rowDarkDpad:     {Icon: "updown", Label: "D-pad skips with the screen off"},
 		rowHome:         {Icon: "grip", Label: "Home sections", Chevron: true},
 		rowTabs:         {Icon: "blocks", Label: "Top tabs", Chevron: true},
 		rowLibrary:      {Icon: "folder", Label: "Library", Chevron: true},
@@ -346,6 +348,7 @@ func (s *Screen) readPrefs() {
 		s.rows[rowFn].Value = strconv.Itoa(set) + " set"
 	}
 	s.rows[rowLock].Value = onOff(s.opts.Prefs.Bool(keys.LockDark))
+	s.rows[rowDarkDpad].Value = onOff(s.opts.Prefs.Bool(keys.DarkDpad))
 	s.rows[rowLevelling].Value = onOff(s.opts.Prefs.Bool(keys.VolumeLevelling))
 	s.rows[rowPrefer].Value = onOff(s.opts.Prefs.Bool(keys.PreferDownloaded))
 	for _, k := range []string{keys.SpotifyOn, keys.YouTubeOn} {
@@ -374,7 +377,7 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
-	case rowFn, rowLock:
+	case rowFn, rowLock, rowDarkDpad:
 		return s.opts.FunctionButtons
 	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowF1Long, rowF2Long:
 		return false // on the Function keys page
@@ -501,6 +504,9 @@ func (s *Screen) act(now time.Time) bool {
 		s.readPrefs()
 	case rowLock:
 		s.opts.Prefs.SetBool(keys.LockDark, !s.opts.Prefs.Bool(keys.LockDark))
+		s.readPrefs()
+	case rowDarkDpad:
+		s.opts.Prefs.SetBool(keys.DarkDpad, !s.opts.Prefs.Bool(keys.DarkDpad))
 		s.readPrefs()
 	case pillTool:
 		if s.toolFor.d.Updating {
@@ -1003,7 +1009,7 @@ func (s *Screen) hint() []widgets.Hint {
 		h = []widgets.Hint{{Key: "◀ ▶", Label: "Choose"}, {Key: "A", Label: "Done"}}
 	case k.item == rowStorage, k.item == rowFn, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
 		h = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "B", Label: "Back"}}
-	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock:
+	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock, k.item == rowDarkDpad:
 		h = []widgets.Hint{{Key: "A", Label: "Switch"}, {Key: "B", Label: "Back"}}
 	case k.item == pillTool, k.item == pillApp:
 		h = []widgets.Hint{{Key: "A", Label: "Update"}, {Key: "B", Label: "Back"}}

@@ -33,6 +33,9 @@ const (
 	// LockDark keeps every button but Power from doing anything with the
 	// screen off.
 	LockDark = "buttons.lock_screen_off"
+	// DarkDpad has Left and Right on the D-pad go to the previous and next
+	// track with the screen off, as L1 and R1 do, unless LockDark is on.
+	DarkDpad = "buttons.dpad_screen_off"
 	// SpokenSpeed is how fast audiobooks and podcast episodes play, as a
 	// number such as 1.25.
 	SpokenSpeed = "playback.spoken_speed"
@@ -102,6 +105,7 @@ var Defaults = map[string]string{
 	FnF1Long:         FnNone,
 	FnF2Long:         FnNone,
 	LockDark:         "false",
+	DarkDpad:         "false",
 	SpokenSpeed:      "1",
 	AlbumView:        AlbumGrid,
 	Clock:            Clock24,

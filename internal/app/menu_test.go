@@ -231,6 +231,34 @@ func TestTheMusicsButtonsWithTheScreenOff(t *testing.T) {
 	}
 }
 
+// With the setting on, Left and Right skip too, but not held, and not with
+// the buttons locked; with it off, they do nothing.
+func TestTheDpadWithTheScreenOff(t *testing.T) {
+	a, tab := darkApp(&lamp{})
+	prefs := switchPrefs{keys.DarkDpad: "false"}
+	a.opts.Prefs = prefs
+	r := &remote{}
+	a.music = r
+	a.setDark(true)
+	a.dispatch(press(input.Right))
+	if len(r.got) > 0 {
+		t.Fatalf("with the setting off, Right asked for %v", r.got)
+	}
+	prefs[keys.DarkDpad] = "true"
+	for _, e := range []input.Event{press(input.Right), {Button: input.Right, Kind: input.Repeat}, release(input.Right),
+		press(input.Left), press(input.Up)} {
+		a.dispatch(e)
+	}
+	if !slices.Equal(r.got, []string{"next", "prev"}) || len(tab.got) > 0 || !a.dark {
+		t.Fatalf("the music was asked for %v, the screen heard %v; dark %v", r.got, tab.got, a.dark)
+	}
+	prefs[keys.LockDark] = "true"
+	a.dispatch(press(input.Right))
+	if len(r.got) != 2 {
+		t.Fatalf("locked, Right asked for %v", r.got)
+	}
+}
+
 // With the backlight off nothing is drawn, however often something changes;
 // the test's context has no canvas, so a frame would panic.
 func TestNothingIsDrawnWithTheLightOff(t *testing.T) {

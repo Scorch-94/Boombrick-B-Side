@@ -764,4 +764,12 @@ func TestFunctionKeysPage(t *testing.T) {
 	if !e.prefs.Bool(keys.LockDark) || e.s.rows[rowLock].Value != "On" {
 		t.Fatalf("lock %v, says %q", e.prefs.Bool(keys.LockDark), e.s.rows[rowLock].Value)
 	}
+	e.s.Handle(press(input.Down), t0)
+	if e.s.focus != rowDarkDpad || e.s.rows[rowDarkDpad].Value != "Off" {
+		t.Fatalf("Down from Lock went to %d, saying %q", e.s.focus, e.s.rows[rowDarkDpad].Value)
+	}
+	e.s.Handle(press(input.A), t0)
+	if !e.prefs.Bool(keys.DarkDpad) || e.s.rows[rowDarkDpad].Value != "On" {
+		t.Fatalf("D-pad %v, says %q", e.prefs.Bool(keys.DarkDpad), e.s.rows[rowDarkDpad].Value)
+	}
 }

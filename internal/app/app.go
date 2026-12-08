@@ -1507,7 +1507,8 @@ func (a *App) setDark(dark bool) {
 }
 
 // darkButton does what a button does with the screen off: L1 and R1 skip back
-// and on, and A plays or pauses. It reports whether b was one of those.
+// and on, as Left and Right do too with the setting on, and A plays or
+// pauses. It reports whether b was one of those.
 func (a *App) darkButton(b input.Button) bool {
 	if a.music == nil {
 		return false
@@ -1519,6 +1520,15 @@ func (a *App) darkButton(b input.Button) bool {
 		a.music.Next()
 	case input.A:
 		a.music.Toggle()
+	case input.Left, input.Right:
+		if a.opts.Prefs == nil || !a.opts.Prefs.Bool(keys.DarkDpad) {
+			return false
+		}
+		if b == input.Left {
+			a.music.Prev()
+		} else {
+			a.music.Next()
+		}
 	default:
 		return false
 	}
