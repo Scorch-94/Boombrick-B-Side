@@ -45,6 +45,7 @@ The screenshots are of the original Boombrick. See [CHANGELOG.md](CHANGELOG.md) 
 
 Compared with the original Boombrick:
 
+- **The lights follow the battery:** while B-Side is open, the LEDs follow NextUI's rules, as in NextUI itself. They breathe green while charging and go back to your own light settings when you unplug. They also blink orange below 20% and red below 10%. NextUI only does this while one of its own apps is running, so before, the lights could stay green after unplugging.
 - **Charging:** a lightning bolt shows on the battery icon in the status bar while the Brick is charging, or full on the charger.
 - **Times over an hour show hours:** 1:15:12 rather than 75:12, on Now Playing and in lists.
 - **Now Playing controls:**

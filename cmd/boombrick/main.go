@@ -328,6 +328,9 @@ func run(started time.Time) error {
 		}, log)
 	}()
 	go audiobooks.WatchChapterSleep(ctx, p) // returns at once when ctx ends
+	if lights := platform.NewLights("/sys"); lights != nil {
+		go lights.Watch(ctx, 5*time.Second) // returns when ctx ends
+	}
 	// Songs played are counted, for Home's Recently played and Most played.
 	plays := history.New(db.DB)
 	played := make(chan struct{}, 1) // never closed: Watch may tell it as it ends
