@@ -59,18 +59,25 @@ func TestTabXOpensSearch(t *testing.T) {
 	}
 }
 
-// The top five songs come in beside the keyboard; A on one plays all the
-// songs found from it, Y queues it, X imports it.
-func TestSearchShowsTheTopSongs(t *testing.T) {
+// Everything found comes in beside the keyboard, as the Library's search
+// lists it: artists, albums, then songs, under All. L2 and R2 go round the
+// filters, with their counts, wrapping; A on a song plays all the songs
+// found from it, Y queues it and X imports it.
+func TestSearchListsEverythingUnderFilters(t *testing.T) {
 	nav, p := &fakeNav{}, &fakePlayer{}
 	e, _, _ := importEnv(nav, searching())
 	e.Player = p
 	s := NewSearch(e)
 	s.query = "radiohead"
 	uitest.Golden(t, "spotify-search", render(t, s))
-	if len(s.rows) != topResults || len(s.queue) != len(songsRH) {
-		t.Fatalf("%d rows for %d songs", len(s.rows), len(s.queue))
+	if len(s.shown) != 2+2+len(songsRH) || s.found[0] != (found{artistFound, 0}) || s.found[2] != (found{albumFound, 0}) {
+		t.Fatalf("All lists %v", s.found)
 	}
+	if s.labels != [findFilters]string{"All 10", "Songs 6", "Albums 2", "Artists 2"} {
+		t.Fatalf("filters %v", s.labels)
+	}
+	s.Handle(press(input.R2), t0) // Songs
+	uitest.Golden(t, "spotify-search-songs", render(t, s))
 	s.Handle(press(input.Y), t0) // to the results
 	s.Handle(press(input.Down), t0)
 	s.Handle(press(input.A), t0)
@@ -82,10 +89,36 @@ func TestSearchShowsTheTopSongs(t *testing.T) {
 	if r, ok := nav.pushed[len(nav.pushed)-1].(*Review); !ok || r.pls[0].URI != "spotify:track:"+songsRH[1].ID {
 		t.Fatalf("X opened %T", nav.pushed[len(nav.pushed)-1])
 	}
-	s.Handle(press(input.B), t0) // back to the keyboard
-	s.Handle(press(input.Start), t0)
-	if r, ok := nav.pushed[len(nav.pushed)-1].(*Results); !ok || r.query != "radiohead" {
-		t.Fatalf("Start opened %T", nav.pushed[len(nav.pushed)-1])
+	s.Handle(press(input.R2), t0) // Albums, from the results
+	if s.filter != findAlbums || !s.onResults || len(s.shown) != 2 {
+		t.Fatalf("R2 on the results: filter %d, on results %v, %d shown", s.filter, s.onResults, len(s.shown))
+	}
+	s.Handle(press(input.A), t0)
+	if pg, ok := nav.pushed[len(nav.pushed)-1].(*PlaylistPage); !ok || pg.pl.URI != kidA.URI { // the second, as on Songs
+		t.Fatalf("A on an album opened %T", nav.pushed[len(nav.pushed)-1])
+	}
+	s.Handle(press(input.X), t0)
+	if r, ok := nav.pushed[len(nav.pushed)-1].(*Review); !ok || r.pls[0].URI != kidA.URI {
+		t.Fatalf("X on an album opened %T", nav.pushed[len(nav.pushed)-1])
+	}
+	s.Handle(press(input.R2), t0) // Artists
+	s.Handle(press(input.A), t0)
+	if _, ok := nav.pushed[len(nav.pushed)-1].(*ArtistPage); !ok {
+		t.Fatalf("A on an artist opened %T", nav.pushed[len(nav.pushed)-1])
+	}
+	s.Handle(press(input.R2), t0)
+	if s.filter != findAll {
+		t.Fatalf("R2 on Artists went to %d, not round to All", s.filter)
+	}
+	s.Handle(press(input.L2), t0)
+	if s.filter != findArtists {
+		t.Fatalf("L2 on All went to %d", s.filter)
+	}
+	u, _ := uitest.NewContext(t, theme.DeviceW, theme.DeviceH)
+	for _, h := range s.hintsBy {
+		if w := widgets.HintsWidth(u, h); w > widgets.MaxHintsWidth {
+			t.Fatalf("hints %v are %.1f wide", h, w)
+		}
 	}
 }
 
@@ -102,6 +135,7 @@ func TestSearchNewAnswerStartsAtTheTop(t *testing.T) {
 		s.Handle(press(input.Down), t0)
 	}
 	s.Handle(press(input.B), t0) // back to the keyboard
+	s.Handle(press(input.R2), t0) // Songs
 	s.query = "abba"
 	render(t, s)
 	s.Handle(press(input.Y), t0)

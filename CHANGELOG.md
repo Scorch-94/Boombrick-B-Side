@@ -4,6 +4,7 @@ All notable changes to Boombrick. Versions match the release tags.
 
 ## [v0.7.14]
 
+- Spotify search now works like the Library's search. Everything found shows beside the keyboard as you type, artists first, then albums, then songs, under All, Songs, Albums and Artists, each with its count. L2 and R2 go round them from the keyboard or the results, wrapping at the ends. A plays the songs found from the one you're on, or opens an album or artist; Y queues a song; X imports a song, or a whole album. The keyboard's Search key goes to the results, and the separate results screen Start opened is gone.
 - Spotify playlist and album pages, Latest releases' among them, now match the Library's album pages. They have no Play or Shuffle buttons and open on the first song. A plays from the song you're on, Y queues it and X imports it. Select imports them all, which X on the Play button used to do.
 - The LEDs no longer stay green after unplugging with B-Side open. B-Side now keeps the lights to NextUI's rules while it runs, as NextUI's own apps do. They breathe green while charging and go back to the lights set in NextUI's Settings when you unplug, or once the battery's full. They also blink orange below 20% and red below 10%. It checks every few seconds, with the screen on or off.
 

@@ -20,7 +20,7 @@ import (
 // The page's hints, kept so that no frame builds them; with importing, X
 // imports the song and Select all of them, in place of Tabs.
 var (
-	trackHints  = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint}
+	trackHints      = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Add to queue"}, backHint, tabsHint}
 	pageImportHints = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Queue"}, {Key: "X", Label: "Import song"},
 		{Key: "Select", Label: "Import all"}, backHint}
 	waitHints      = []widgets.Hint{backHint, tabsHint}

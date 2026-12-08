@@ -55,6 +55,7 @@ Compared with the original Boombrick:
   - L1 and R1 still skip as well.
 - **Long text scrolls:** on Now Playing, a title, artist or album too long to fit scrolls to show the rest, rather than ending in "…"; in lists and on cards, the selected item's does, half a second after it's selected.
 - **Now Playing looks:** play/pause is no longer highlighted all the time; each control flashes when its button is pressed. The Lyrics button under the controls is gone: Y Lyrics shows in the hint bar instead.
+- **Spotify search works like the Library's:** everything found shows beside the keyboard as you type, under All, Songs, Albums and Artists with their counts. L2 and R2 go round them, wrapping at the ends. A plays a song or opens an album or artist; Y queues a song; X imports a song or an album. There's no separate results screen.
 - **Album, genre and playlist pages:** they have no Play or Shuffle buttons, in the Library and on Spotify (playlists, Liked Songs, Latest releases and albums found by a search). They open on the first track; A plays from the track you're on and Y queues it.
 - **Choosing something to play opens Now Playing:** a song, album, playlist, episode or station. B goes back to where you were.
 - **Library albums:** a 4 × 2 grid with smaller covers, rather than three across. The original's view is a setting.
