@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ujjwal313/boombrick/internal/audio"
 	"github.com/ujjwal313/boombrick/internal/audiobooks"
 	"github.com/ujjwal313/boombrick/internal/library"
 	"github.com/ujjwal313/boombrick/internal/platform/input"
@@ -149,9 +150,6 @@ func (a *App) fnTick(now time.Time) {
 			continue
 		}
 		a.fnHolds[i], a.fnLong[i] = time.Time{}, true
-		if a.dark && a.locked() {
-			continue
-		}
 		b := input.F1
 		if i == 1 {
 			b = input.F2
@@ -163,9 +161,6 @@ func (a *App) fnTick(now time.Time) {
 			continue
 		}
 		a.fnTaps[i] = time.Time{}
-		if a.dark && a.locked() {
-			continue
-		}
 		b := input.F1
 		if i == 1 {
 			b = input.F2
@@ -187,10 +182,14 @@ func (a *App) fnDue() (time.Time, bool) {
 }
 
 // function does action, a function button's. With the screen off, only what
-// works on the music, and Screen off, which turns it back on.
+// works on the music, and Screen off, which turns it back on; and with the
+// buttons locked too, only Lock / unlock.
 func (a *App) function(action string) {
 	if a.dark && !fnMusic(action) && action != keys.FnScreen {
 		return
+	}
+	if a.dark && a.locked() && action != keys.FnLock {
+		return // locked: only unlocking
 	}
 	p := a.opts.Player
 	switch action {
@@ -290,6 +289,9 @@ func (a *App) function(action string) {
 		}
 		on := !a.locked()
 		a.opts.Prefs.SetBool(keys.LockDark, on)
+		if a.dark && p != nil {
+			p.Sound(audio.Chime(!on)) // no toast to see: a sound says which
+		}
 		a.fnToast(map[bool]string{true: "Buttons lock with the screen off", false: "Buttons work with the screen off"}[on])
 	case keys.FnShuffleAll:
 		if a.ix == nil || len(a.ix.Songs) == 0 {

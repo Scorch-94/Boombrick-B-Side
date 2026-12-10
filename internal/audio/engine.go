@@ -104,6 +104,10 @@ type Engine struct {
 	// the sources marked as speech by MarkSpoken.
 	speed  float64
 	spoken map[Source]bool
+	// A sound, as Sound plays: its output frames, chimeAt of them played.
+	chime   []float32
+	chimeAt int
+	chimes  int // Sound calls, so a sound's release timer knows it's still the last
 
 	// Ends wait in a FIFO for a notifier goroutine, so onEnd sees them in the
 	// order they happened and the loop never blocks on it.
@@ -364,6 +368,30 @@ func (e *Engine) speedLocked() float64 {
 	return 1
 }
 
+// Sound plays pcm, interleaved stereo frames at OutputRate, once: mixed over
+// what plays, or alone when nothing does, in place of any sound still
+// playing. Played alone, the output is let go of a few seconds later, as a
+// pause lets go of it, unless playback goes on or another sound comes.
+func (e *Engine) Sound(pcm []float32) {
+	var gen, pauses int
+	e.set(func() {
+		e.chime, e.chimeAt = pcm, 0
+		e.chimes++
+		gen, pauses = e.chimes, e.pauses
+	})
+	time.AfterFunc(soundRelease, func() {
+		e.set(func() {
+			idle := e.cur == nil || e.paused
+			if idle && e.chimes == gen && e.pauses == pauses && !e.closed && e.release == nil {
+				e.release = make(chan struct{}) // nobody waits on it
+			}
+		})
+	})
+}
+
+// soundRelease is how long after a Sound played alone the output is let go of.
+const soundRelease = 3 * time.Second
+
 // CancelFade ends FadeOut and FadeEnd, at full volume again.
 func (e *Engine) CancelFade() { e.set(func() { e.fadeOut, e.fadeEnd = fadeOut{}, fadeEnd{} }) }
 
@@ -496,10 +524,20 @@ func (e *Engine) loop() {
 			if done := e.release; done != nil {
 				// Once dropped, nothing is lost in closing: the next write
 				// opens the output again.
-				e.release = nil
+				e.release, e.chime, e.chimeAt = nil, nil, 0 // another program may be taking the card
 				e.mu.Unlock()
 				e.out.Close()
 				close(done)
+				continue
+			}
+			if ch := e.chime[e.chimeAt:]; len(ch) > 0 {
+				// Nothing plays to mix it into: it plays alone. Left quiet,
+				// a pause doesn't drop it as though it were the music.
+				e.chime, e.chimeAt = nil, 0
+				e.mu.Unlock()
+				pcm := make([]int16, len(ch))
+				toInt16(pcm, ch)
+				e.write(pcm)
 				continue
 			}
 			e.quiet = true
@@ -509,6 +547,7 @@ func (e *Engine) loop() {
 		}
 		cur, rate, replay, back := e.cur, e.st.Rate, e.replay, e.back
 		frame, fo, fe := e.st.Frame, e.fadeOut, e.fadeEnd
+		ch := e.chime[e.chimeAt:]
 		speed := e.speedLocked()
 		e.replay, e.back, e.quiet = 0, 0, false
 		e.mu.Unlock()
@@ -553,6 +592,20 @@ func (e *Engine) loop() {
 			}
 			if fo.total > 0 {
 				fadeDown(res, fo)
+			}
+			if len(ch) > 0 {
+				// Over the music, at its own level: past the fade and the speed.
+				mixed := min(len(ch), len(res))
+				for i := range mixed {
+					res[i] += ch[i]
+				}
+				e.mu.Lock()
+				if len(e.chime) > 0 && &e.chime[len(e.chime)-1] == &ch[len(ch)-1] { // still the same sound
+					if e.chimeAt += mixed; e.chimeAt >= len(e.chime) {
+						e.chime, e.chimeAt = nil, 0
+					}
+				}
+				e.mu.Unlock()
 			}
 			toInt16(pcm[:2*k], res)
 			if werr = e.write(pcm[:2*k]); werr == nil {

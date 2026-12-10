@@ -2,6 +2,10 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.15]
+
+- Lock / unlock works with the screen off. Whichever press it's set to (F1 + F2 together, say) now unlocks the buttons with the screen off, and the same press locks them again, without turning the screen on. Nothing else does anything while they're locked. A quiet two-note sound says which happened: rising as they unlock, falling as they lock. It plays over the music if something's playing, and on its own if not.
+
 ## [v0.7.14]
 
 - Settings: Save power with the screen off. With it on, B-Side puts the CPU in NextUI's power-save mode while the screen is off: the conservative governor, up to 1.2 GHz rather than 1.8 GHz. The usual mode comes back when the screen comes on, and when you quit. Music needs only a fraction of the CPU, so it plays as before, but play, pause and skip may react a little later with the screen off. It's off until you switch it on.

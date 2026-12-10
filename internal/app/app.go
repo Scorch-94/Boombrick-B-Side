@@ -1398,10 +1398,10 @@ func (a *App) dispatch(e input.Event) {
 		return
 	}
 	// The function buttons do what Settings sets them to, from any screen.
+	// Locked with the screen off, they do only Lock / unlock: function sees
+	// to that.
 	if e.Button == input.F1 || e.Button == input.F2 {
-		if !(a.dark && a.locked()) {
-			a.fnEvent(e, now)
-		}
+		a.fnEvent(e, now)
 		return
 	}
 	if a.dark {

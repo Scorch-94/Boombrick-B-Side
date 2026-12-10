@@ -626,6 +626,37 @@ func TestLockedButtonsWithTheScreenOff(t *testing.T) {
 	}
 }
 
+// Locked with the screen off, Lock / unlock still works, from whichever press
+// it's set to, so the same press locks and unlocks without turning the screen
+// on; nothing else does.
+func TestUnlockWithTheScreenOff(t *testing.T) {
+	a, tab := darkApp(&lamp{})
+	prefs := switchPrefs{keys.LockDark: "true", keys.FnBoth: keys.FnLock, keys.FnF1: keys.FnPlayPause}
+	a.opts.Prefs = prefs
+	r := &remote{}
+	a.music = r
+	a.setDark(true)
+	both := func() {
+		a.dispatch(press(input.F1))
+		a.dispatch(press(input.F2))
+		a.dispatch(release(input.F2))
+		a.dispatch(release(input.F1))
+	}
+	a.dispatch(press(input.F1))
+	a.dispatch(release(input.F1))
+	if prefs[keys.LockDark] != "true" || len(r.got) > 0 {
+		t.Fatalf("F1 alone acted while locked: %v", r.got)
+	}
+	both()
+	if prefs[keys.LockDark] != "false" || !a.dark || len(tab.got) > 0 {
+		t.Fatalf("F1 + F2 didn't unlock with the screen off: lock %q, dark %v", prefs[keys.LockDark], a.dark)
+	}
+	both()
+	if prefs[keys.LockDark] != "true" || !a.dark {
+		t.Fatalf("F1 + F2 didn't lock again: lock %q", prefs[keys.LockDark])
+	}
+}
+
 // A function button does what it's set to, from any screen, and the screen
 // never hears it.
 func TestFunctionButtons(t *testing.T) {

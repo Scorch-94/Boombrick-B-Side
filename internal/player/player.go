@@ -279,6 +279,9 @@ func New(out audio.Output, open Opener, log *slog.Logger) *Player {
 // stuck in a call and won't. Toggle plays on and opens it again.
 func (p *Player) Release() error { return p.engine.Release() }
 
+// Sound plays pcm once, over the music or alone: see audio.Engine.Sound.
+func (p *Player) Sound(pcm []float32) { p.engine.Sound(pcm) }
+
 // Close stops playback, waits for priming to finish and releases the output.
 func (p *Player) Close() error {
 	p.mu.Lock()
