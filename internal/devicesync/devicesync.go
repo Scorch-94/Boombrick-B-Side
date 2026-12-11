@@ -41,6 +41,7 @@ const (
 type Config struct {
 	DB      *sql.DB
 	Music   string // the music folder (/mnt/SDCARD/Music)
+	Books   string // the Audiobooks folder (/mnt/SDCARD/Audiobooks); "" leaves places out
 	Data    string // B-Side's data folder
 	Name    string // shown on the PC: "Brick"
 	Kind    string // "brick"
@@ -331,11 +332,59 @@ type state struct {
 	Days  map[string]int64  `json:"days"`
 	Lists map[string]string `json:"lists"`
 	Songs []string          `json:"songs"`
+	Books map[string]book   `json:"books,omitempty"`
 }
 
 type applyReq struct {
 	Plays []play           `json:"plays"`
 	Days  map[string]int64 `json:"days"`
+	Books map[string]book  `json:"books,omitempty"`
+}
+
+// book is where the listener is in an audiobook: Book and Part are paths
+// inside the Audiobooks folder with "/", keyed by Book in lower case. The
+// newer place (Upd, Unix ms) wins.
+type book struct {
+	Book string `json:"book"`
+	Part string `json:"part"`
+	Ms   int64  `json:"ms"`
+	Fin  bool   `json:"fin,omitempty"`
+	Upd  int64  `json:"upd"`
+}
+
+// books is every audiobook place in the Audiobooks folder, by lower-case
+// Book, with each row's own book path.
+func (s *Server) books() (map[string]book, map[string]string) {
+	out, own := map[string]book{}, map[string]string{}
+	if s.cfg.Books == "" {
+		return out, own
+	}
+	prefix := filepath.ToSlash(s.cfg.Books) + "/"
+	rows, err := s.cfg.DB.Query(`SELECT book, part, position, finished, updated FROM audiobooks`)
+	if err != nil {
+		return out, own
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var b book
+		var bk, part string
+		if rows.Scan(&bk, &part, &b.Ms, &b.Fin, &b.Upd) != nil || !strings.HasPrefix(bk, prefix) {
+			continue
+		}
+		b.Book, b.Part = bk[len(prefix):], strings.TrimPrefix(part, prefix)
+		k := strings.ToLower(b.Book)
+		out[k], own[k] = b, bk
+	}
+	return out, own
+}
+
+// clock is a place's time into its part, as 1:02:03 or 2:03.
+func clock(ms int64) string {
+	t := ms / 1000
+	if t >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", t/3600, t/60%60, t%60)
+	}
+	return fmt.Sprintf("%d:%02d", t/60, t%60)
 }
 
 // key is a plays row's key: its file inside the music folder, its Spotify
@@ -382,6 +431,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	st.Books, _ = s.books()
 	entries, _ := os.ReadDir(filepath.Join(s.cfg.Music, "Playlists"))
 	for _, e := range entries {
 		n := e.Name()
@@ -432,6 +482,7 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	have, own := s.books() // read before the transaction holds the database
 	tx, err := s.cfg.DB.Begin()
 	if err != nil {
 		s.fail(w, err)
@@ -479,6 +530,32 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var bookLines []string
+	for k, b := range in.Books {
+		if s.cfg.Books == "" || !safe(b.Book) || !safe(b.Part) || b.Upd <= have[k].Upd {
+			continue
+		}
+		bk, ok := own[k]
+		if !ok {
+			bk = filepath.Join(s.cfg.Books, filepath.FromSlash(b.Book))
+			if _, err := os.Stat(bk); err != nil {
+				continue // not on this Brick
+			}
+		}
+		if _, err := tx.Exec(`INSERT INTO audiobooks (book, part, position, finished, updated) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (book) DO UPDATE SET part = excluded.part, position = excluded.position,
+			finished = excluded.finished, updated = excluded.updated`,
+			bk, filepath.Join(s.cfg.Books, filepath.FromSlash(b.Part)), b.Ms, b.Fin, b.Upd); err != nil {
+			s.fail(w, err)
+			return
+		}
+		name := strings.TrimSuffix(filepath.Base(bk), filepath.Ext(bk))
+		if b.Fin {
+			bookLines = append(bookLines, "Audiobook finished on the PC: "+name)
+		} else {
+			bookLines = append(bookLines, "Audiobook place from the PC: "+name+" · "+clock(b.Ms)+" into "+strings.TrimSuffix(path.Base(b.Part), path.Ext(b.Part)))
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		s.fail(w, err)
 		return
@@ -493,6 +570,10 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 	}
 	if ms >= 60000 {
 		s.note(plural(ms/60000, "minute", "minutes") + " listened on the PC")
+	}
+	sort.Strings(bookLines)
+	for _, l := range bookLines {
+		s.note(l)
 	}
 	s.mu.Unlock()
 	w.Write([]byte(`{"ok":true}`))
@@ -638,6 +719,8 @@ type report struct {
 	SongsToPC     int      `json:"songsToPC"`
 	SongsFailed   int      `json:"songsFailed"`
 	SongsDup      int      `json:"songsDup"`
+	BooksToPC     []string `json:"booksToPC"`
+	BooksToDevice []string `json:"booksToDevice"`
 }
 
 func (s *Server) done(w http.ResponseWriter, r *http.Request) {
@@ -698,6 +781,12 @@ func (r report) String() string {
 	}
 	if r.SongsToPC > 0 {
 		parts = append(parts, n(int64(r.SongsToPC), "new song", "new songs")+" copied to the PC")
+	}
+	if l := len(r.BooksToDevice); l > 0 {
+		parts = append(parts, n(int64(l), "audiobook place", "audiobook places")+" from the PC")
+	}
+	if l := len(r.BooksToPC); l > 0 {
+		parts = append(parts, n(int64(l), "audiobook place", "audiobook places")+" to the PC")
 	}
 	if len(parts) == 0 {
 		return "Nothing new to sync"
