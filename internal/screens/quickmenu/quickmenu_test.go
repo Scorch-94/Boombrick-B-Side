@@ -91,9 +91,8 @@ func TestPlayInBackground(t *testing.T) {
 	}
 	m.Open(t0)
 	m.Handle(press(input.Down), t0)
-	m.Handle(press(input.Down), t0)
 	if m.focus != rowBackground {
-		t.Fatalf("two Downs reached row %d, want Play in background", m.focus)
+		t.Fatalf("a Down reached row %d, want Play in background", m.focus)
 	}
 	img := draw(t, m)
 	m.Handle(press(input.A), t0)
@@ -122,17 +121,15 @@ func TestMovingAndActing(t *testing.T) {
 	}
 
 	m.Handle(press(input.Down), t0)
-	if m.Handle(press(input.Right), t0) {
-		t.Fatal("Right on Screen off did something")
-	}
-	m.Handle(press(input.A), t0)
-	if a.screenOff != 1 || m.IsOpen() {
-		t.Fatalf("A on Screen off: %d calls, open %v", a.screenOff, m.IsOpen())
+	if m.focus == rowScreen {
+		t.Fatal("Screen off is still in the menu")
 	}
 
 	m.Open(t0)
 	m.Handle(press(input.Down), t0)
-	m.Handle(press(input.Down), t0)
+	if m.Handle(press(input.Right), t0) {
+		t.Fatal("Right on Settings did something")
+	}
 	m.Handle(press(input.A), t0)
 	if a.settings != 1 || m.IsOpen() {
 		t.Fatalf("A on Settings: %d calls, open %v", a.settings, m.IsOpen())
@@ -261,4 +258,23 @@ func TestBluetoothRow(t *testing.T) {
 			t.Fatal("the row shows with nowhere to open")
 		}
 	}
+}
+
+func TestAllRowsScroll(t *testing.T) {
+	a := &acts{playing: true}
+	act := a.actions()
+	act.Spoken = func() bool { return true }
+	act.SetSpeed = func(float64) {}
+	act.Speed = func() float64 { return 1 }
+	act.Bluetooth = func() {}
+	act.SyncPC = func() {}
+	m := New(act)
+	m.Open(t0)
+	for range 10 {
+		m.Handle(press(input.Down), t0)
+	}
+	if m.focus != rowQuit {
+		t.Fatalf("Down to the end reached row %d", m.focus)
+	}
+	uitest.Golden(t, "quick-menu-all", draw(t, m))
 }

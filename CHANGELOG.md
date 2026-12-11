@@ -5,6 +5,8 @@ All notable changes to Boombrick. Versions match the release tags.
 ## [v0.7.18]
 
 - Sync with PC: B-Side for PC can make the Brick match its library. On the PC, open Devices, then the Brick, then Make the Brick match this PC. It shows what would change first: the songs on the Brick that aren't in the PC's music folder, which are deleted from the Brick, and the PC's songs the Brick hasn't got, which are copied to the same folders on it. Nothing changes until you say so there. The Brick's sync page shows each song as it goes, and the library updates when it's done. Keep the page open until then. Needs B-Side for PC pc-29 or newer.
+- Quick menu: Screen off is gone (Power turns the screen off), and the menu now fits above the button hints. When it has more rows than fit, they sit closer together, and the rest scroll into view.
+- Double-tap Menu to go to the Home tab, at its top, from anywhere.
 
 ## [v0.7.17]
 

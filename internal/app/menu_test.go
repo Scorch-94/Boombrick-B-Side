@@ -34,7 +34,7 @@ func (m *fakeMenu) Due(time.Time) (time.Time, bool) { return m.due, !m.due.IsZer
 
 func (m *fakeMenu) Handle(e input.Event, now time.Time) bool {
 	m.got = append(m.got, e.Button)
-	if e.Button == input.B {
+	if e.Button == input.B || e.Button == input.Menu {
 		m.open = false
 	}
 	return true
@@ -832,5 +832,37 @@ func TestFunctionButtonLongPress(t *testing.T) {
 	a.fnTick(time.Now().Add(longPress))
 	if !a.locked() || !a.dark {
 		t.Fatalf("a short press: locked %v, dark %v", a.locked(), a.dark)
+	}
+}
+
+// Menu tapped twice goes Home, at the top of its tab; tapped once, then again
+// later, it opens and closes the menu as before.
+func TestMenuDoubleTapGoesHome(t *testing.T) {
+	home, lib := &page{name: "home"}, &page{name: "library"}
+	s := newShell(home, lib)
+	m := &fakeMenu{}
+	s.menu = m
+	s.push(&page{name: "album"}, t0)
+	s.tab = 1
+	s.push(&page{name: "artist"}, t0)
+	s.handle(press(input.Menu), t0)
+	s.handle(release(input.Menu), t0)
+	if !m.open {
+		t.Fatal("Menu didn't open the menu")
+	}
+	s.handle(press(input.Menu), t0.Add(200*time.Millisecond))
+	if m.open || s.tab != 0 || len(s.stacks[0]) != 1 {
+		t.Fatalf("double tap: menu open %v, tab %d, home depth %d", m.open, s.tab, len(s.stacks[0]))
+	}
+	s.handle(release(input.Menu), t0.Add(250*time.Millisecond))
+	if m.open {
+		t.Fatal("letting go of the second tap opened the menu again")
+	}
+	s.tab = 1
+	s.handle(press(input.Menu), t0.Add(time.Second))
+	s.handle(release(input.Menu), t0.Add(time.Second))
+	s.handle(press(input.Menu), t0.Add(2*time.Second))
+	if m.open || s.tab != 1 {
+		t.Fatalf("slow second tap: menu open %v, tab %d; want closed, tab kept", m.open, s.tab)
 	}
 }

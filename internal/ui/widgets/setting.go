@@ -22,11 +22,17 @@ type Panel struct {
 // hairline. shown, from 0 to 1, fades it in and grows it from 96 %. Draw what
 // the panel holds inside Box, then call End.
 func BeginPanel(u *ui.Context, h, shown float32) Panel {
+	return BeginPanelIn(u, h, shown, theme.ScreenH)
+}
+
+// BeginPanelIn is BeginPanel centred in the top areaH of the screen, as above
+// the hint bar, so a tall panel isn't hidden under it.
+func BeginPanelIn(u *ui.Context, h, shown, areaH float32) Panel {
 	p := Panel{alpha: u.Alpha}
 	u.Alpha = p.alpha * shown
 	u.Fill(gfx.Rect{W: theme.ScreenW, H: theme.ScreenH}, theme.Scrim)
 	h = float32(math.Ceil(float64(h))) // the shape is whole pixels; keep the box the same size
-	p.Box = gfx.Rect{X: (theme.ScreenW - dialogW) / 2, Y: (theme.ScreenH - h) / 2, W: dialogW, H: h}
+	p.Box = gfx.Rect{X: (theme.ScreenW - dialogW) / 2, Y: max(0, (areaH-h)/2), W: dialogW, H: h}
 	u.PushScale(p.Box.X+p.Box.W/2, p.Box.Y+p.Box.H/2, 0.96+0.04*shown)
 	panel := raster.Shape{W: dialogW, H: int(h), Radius: 20, Kind: raster.Fill}
 	u.Shape(panel, p.Box, theme.Raised)

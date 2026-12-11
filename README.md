@@ -187,7 +187,8 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | L2, R2 | Filters in the Library, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
 | Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it; on a Spotify playlist's or album's page, import all its songs |
-| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Bluetooth devices, Sync with PC, Settings, quit |
+| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), play in background, Bluetooth devices, Sync with PC, Settings, quit |
+| Menu, Menu (double tap) | Home tab, at its top |
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
 | Menu + Start | Quit |
 | Power | Screen off and on; hold for a second to power off |
