@@ -201,6 +201,7 @@ func (s *Server) routes() http.Handler {
 	m.HandleFunc("PUT /list", s.keyed(s.listPut))
 	m.HandleFunc("DELETE /list", s.keyed(s.listDel))
 	m.HandleFunc("GET /file", s.keyed(s.fileGet))
+	m.HandleFunc("DELETE /file", s.keyed(s.fileDel))
 	m.HandleFunc("POST /done", s.keyed(s.done))
 	return m
 }
@@ -517,6 +518,54 @@ func (s *Server) fileGet(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, filepath.Join(s.cfg.Music, filepath.FromSlash(rel)))
 }
 
+// fileDel deletes a song the PC deleted, after the person said so there:
+// its .lrc goes too, and its folder when that's left with only pictures.
+func (s *Server) fileDel(w http.ResponseWriter, r *http.Request) {
+	rel := r.URL.Query().Get("p")
+	if !safe(rel) || !musicExt[strings.ToLower(path.Ext(rel))] {
+		http.Error(w, "bad path", http.StatusBadRequest)
+		return
+	}
+	p := filepath.Join(s.cfg.Music, filepath.FromSlash(rel))
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		s.fail(w, err)
+		return
+	}
+	os.Remove(strings.TrimSuffix(p, filepath.Ext(p)) + ".lrc")
+	prune(filepath.Dir(p), s.cfg.Music)
+	if s.cfg.Changed != nil {
+		s.cfg.Changed() // the library looks again
+	}
+	w.Write([]byte(`{"ok":true}`))
+}
+
+// prune removes dir, and the folders above it inside top, while they hold
+// only pictures and the like.
+func prune(dir, top string) {
+	for dir != top && strings.HasPrefix(dir, top+string(filepath.Separator)) {
+		es, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range es {
+			switch strings.ToLower(filepath.Ext(e.Name())) {
+			case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".nfo", ".cue", ".txt", ".log", ".lrc":
+				if !e.IsDir() {
+					continue
+				}
+			}
+			return
+		}
+		for _, e := range es {
+			os.Remove(filepath.Join(dir, e.Name()))
+		}
+		if os.Remove(dir) != nil {
+			return
+		}
+		dir = filepath.Dir(dir)
+	}
+}
+
 // report is B-Side for PC's syncReport.
 type report struct {
 	PlaysToPC     int64    `json:"playsToPC"`
@@ -529,6 +578,7 @@ type report struct {
 	ListsTwice    []string `json:"listsTwice"`
 	SongsToPC     int      `json:"songsToPC"`
 	SongsFailed   int      `json:"songsFailed"`
+	SongsDup      int      `json:"songsDup"`
 }
 
 func (s *Server) done(w http.ResponseWriter, r *http.Request) {
