@@ -208,6 +208,9 @@ func (s *shell) openOverlay(i int, now time.Time) {
 	if s.showing < 0 {
 		s.shown.Set(0)
 	}
+	if s.open >= 0 && s.open != i {
+		s.closed(s.open)
+	}
 	s.open, s.showing = i, i
 	if o, ok := s.overlays[i].screen.(screens.Opener); ok {
 		o.Opened()
@@ -216,8 +219,18 @@ func (s *shell) openOverlay(i int, now time.Time) {
 }
 
 func (s *shell) closeOverlay(now time.Time) {
+	if s.open >= 0 {
+		s.closed(s.open)
+	}
 	s.open = -1
 	s.shown.To(0, now, anim.Push, anim.EaseOutCubic)
+}
+
+// closed tells overlay i it was closed.
+func (s *shell) closed(i int) {
+	if c, ok := s.overlays[i].screen.(screens.Closer); ok {
+		c.Closed()
+	}
 }
 
 // handle routes a button event and reports whether the frame changed. The

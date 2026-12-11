@@ -92,6 +92,9 @@ type Options struct {
 	// Library is the library to manage on the Library page: its duplicates,
 	// and deleting songs; nil: no Library row.
 	Library Library
+	// PCSync is sync with B-Side for PC over Wi-Fi, for the Sync with PC
+	// page; nil: no such row.
+	PCSync PCSync
 }
 
 // What focus moves between, top to bottom: the rows, then the cards' pills.
@@ -119,6 +122,7 @@ const (
 	rowHome
 	rowTabs
 	rowLibrary
+	rowSync
 	rowCount
 	pillTool    = rowCount     // the Downloader card's pill
 	pillApp     = rowCount + 1 // the Boombrick card's
@@ -218,6 +222,7 @@ type Screen struct {
 	storage      *storagePage      // non-nil while the Storage page is shown
 	integrations *integrationsPage // and the Integrations page
 	library      *libraryPage      // and the Library page
+	sync         *syncPage         // and the Sync with PC page
 	fn           *fnPage           // and the Function keys page
 	dialog       *confirm          // Update ready, while it is open
 	focus        int
@@ -284,12 +289,21 @@ func New(opts Options) *Screen {
 		rowHome:    {Icon: "grip", Label: "Home sections", Chevron: true},
 		rowTabs:    {Icon: "blocks", Label: "Top tabs", Chevron: true},
 		rowLibrary: {Icon: "folder", Label: "Library", Chevron: true},
+		rowSync:    {Icon: "wifi", Label: "Sync with PC", Chevron: true},
 	}
 	for _, m := range player.SleepModes {
 		s.sleeps = append(s.sleeps, choice{label: screens.SleepLabel(m)})
 	}
 	s.reset()
 	return s
+}
+
+// Closed stops Sync with PC's server when Settings closes on its page.
+func (s *Screen) Closed() {
+	if s.sync != nil {
+		s.sync.stop()
+		s.sync = nil
+	}
 }
 
 // Opened starts the screen afresh each time it opens, and asks whether the
@@ -307,7 +321,10 @@ func (s *Screen) Opened() {
 // reset puts the screen on the main page, focus on the first row shown,
 // nothing expanded.
 func (s *Screen) reset() {
-	s.storage, s.integrations, s.library, s.fn, s.open, s.focus = nil, nil, nil, nil, -1, 0
+	if s.sync != nil {
+		s.sync.stop()
+	}
+	s.storage, s.integrations, s.library, s.sync, s.fn, s.open, s.focus = nil, nil, nil, nil, nil, -1, 0
 	for !s.shown(s.focus) {
 		s.focus++
 	}
@@ -381,6 +398,8 @@ func (s *Screen) shown(item int) bool {
 		return s.opts.Tabs != nil
 	case rowLibrary:
 		return s.opts.Library != nil
+	case rowSync:
+		return s.opts.PCSync != nil
 	case rowFn, rowLock, rowDarkDpad, rowPowerSave:
 		return s.opts.FunctionButtons
 	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowF1Long, rowF2Long:
@@ -418,6 +437,9 @@ func (s *Screen) Handle(ev input.Event, now time.Time) bool {
 	}
 	if s.library != nil {
 		return s.library.handle(s, ev, now)
+	}
+	if s.sync != nil {
+		return s.sync.handle(s, ev, now)
 	}
 	if s.storage != nil {
 		return s.storage.handle(s, ev, now)
@@ -496,6 +518,8 @@ func (s *Screen) act(now time.Time) bool {
 		})
 	case rowLibrary:
 		s.library = newLibraryPage(s.opts.Library)
+	case rowSync:
+		s.sync = newSyncPage(s.opts.PCSync)
 	case rowStorage:
 		s.storage = newStoragePage(s.opts.Space, now)
 	case rowLevelling:
@@ -659,6 +683,8 @@ func (s *Screen) Back() bool {
 		return s.storage.back(s, time.Now())
 	case s.library != nil:
 		return s.library.back(s, time.Now())
+	case s.sync != nil:
+		return s.sync.back(s)
 	case s.dialog != nil:
 		s.dialog.close(time.Now())
 		return true
@@ -694,6 +720,9 @@ func (s *Screen) Animating(now time.Time) bool {
 	if s.library != nil {
 		return s.library.animating(now)
 	}
+	if s.sync != nil {
+		return false
+	}
 	if !s.scroll.Done(now) || s.dialog != nil && s.dialog.animating(now) {
 		return true
 	}
@@ -708,6 +737,9 @@ func (s *Screen) Animating(now time.Time) bool {
 // Due is when the sleep timer's time left next changes after t, while its row
 // is shown.
 func (s *Screen) Due(t time.Time) (time.Time, bool) {
+	if s.sync != nil {
+		return t.Add(time.Second), true // the sync's progress
+	}
 	if s.storage != nil || s.integrations != nil || s.library != nil || s.fn != nil {
 		return time.Time{}, false
 	}
@@ -734,6 +766,10 @@ func (s *Screen) Draw(u *ui.Context) {
 	}
 	if s.library != nil {
 		s.library.draw(s, u)
+		return
+	}
+	if s.sync != nil {
+		s.sync.draw(s, u)
 		return
 	}
 	s.refresh(u.Now)
@@ -1017,7 +1053,7 @@ func (s *Screen) hint() []widgets.Hint {
 	switch {
 	case k.open:
 		h = []widgets.Hint{{Key: "◀ ▶", Label: "Choose"}, {Key: "A", Label: "Done"}}
-	case k.item == rowStorage, k.item == rowFn, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary:
+	case k.item == rowStorage, k.item == rowFn, k.item == rowIntegrations, k.item == rowHome, k.item == rowTabs, k.item == rowLibrary, k.item == rowSync:
 		h = []widgets.Hint{{Key: "A", Label: "Open"}, {Key: "B", Label: "Back"}}
 	case k.item == rowLevelling, k.item == rowPrefer, k.item == rowLock, k.item == rowDarkDpad, k.item == rowPowerSave:
 		h = []widgets.Hint{{Key: "A", Label: "Switch"}, {Key: "B", Label: "Back"}}

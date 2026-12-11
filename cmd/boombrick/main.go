@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/ujjwal313/boombrick/internal/audiobooks"
+	"github.com/ujjwal313/boombrick/internal/devicesync"
 	"github.com/ujjwal313/boombrick/internal/history"
 	"io"
 	"log/slog"
@@ -478,17 +479,27 @@ func run(started time.Time) error {
 		Fonts:            fontStore,
 		Version:          version.Version,
 		Device:           "TrimUI Brick",
-		ToolReleases:     toolReleases,
-		Releases:         releases,
-		Updater:          updater,
-		Perf:             rec,
-		Notices:          notices,
-		Spotify:          spLib,
-		Radio:            directory,
-		Stations:         kept,
-		Importer:         im,
-		Hold:             dl.SetHeld,
-		ImportOn:         im.SetEnabled,
+		// Sync with B-Side for PC over Wi-Fi: the history and playlists it
+		// changed are read again after.
+		PCSync: &pcSync{cfg: devicesync.Config{DB: db.DB, Music: paths.Music, Data: paths.Data, Name: "Brick", Kind: "brick",
+			Changed: func() {
+				rescan()
+				select {
+				case played <- struct{}{}:
+				default:
+				}
+			}}},
+		ToolReleases: toolReleases,
+		Releases:     releases,
+		Updater:      updater,
+		Perf:         rec,
+		Notices:      notices,
+		Spotify:      spLib,
+		Radio:        directory,
+		Stations:     kept,
+		Importer:     im,
+		Hold:         dl.SetHeld,
+		ImportOn:     im.SetEnabled,
 		Background: func() error {
 			exe, err := os.Executable()
 			if err != nil {

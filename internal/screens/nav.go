@@ -53,6 +53,12 @@ type Opener interface {
 	Opened()
 }
 
+// Closer is an overlay told when it is closed or another takes its place, as
+// Settings stops its Sync with PC server.
+type Closer interface {
+	Closed()
+}
+
 // Ticking is a screen that shows a time moving on by itself, as the sleep
 // timer's time left, even with no music playing. Due reports when what it
 // shows next changes after t, so a frame is drawn then.

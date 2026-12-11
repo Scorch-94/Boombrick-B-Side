@@ -38,6 +38,7 @@ The screenshots above are of the original Boombrick; those below show what B-Sid
 - **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist, Now Playing, go to the album or artist of the song playing, shuffle all songs, playback speed, lyrics, the queue, lock and unlock the buttons, search, the Bluetooth devices list, or reconnect the Bluetooth device used last. In an audiobook, next and previous go by chapter. Pressing both together, tapping either twice, and holding either half a second can each have an action of their own. They're all set in Settings → **Function keys**, with a tab for F1, F2 and F1 + F2 (L1 and R1 go between them), each with its single press, double press and long press. **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work. Whatever press is set to Lock / unlock still works while locked, so the same press unlocks and locks the buttons with the screen off, and a quiet two-note sound says which: rising to unlock, falling to lock. A lock in the status bar shows when it's on. **D-pad skips with the screen off** has Left and Right go to the previous and next track with the screen off, as L1 and R1 do, unless the buttons are locked.<br><img src=".github/resources/screenshots/b-side/function-keys.png" width="420" alt="Settings → Function keys, choosing F1's single press">
 - **Bluetooth devices:** connect and disconnect the headphones, speakers and controllers paired in NextUI from the quick menu, without leaving B-Side; see [Bluetooth headphones](#bluetooth-headphones).<br><img src=".github/resources/screenshots/b-side/bluetooth-devices.png" width="420" alt="The Bluetooth devices list">
 - **Save power with the screen off:** a setting that puts the CPU in NextUI's power-save mode while the screen is off. It runs at up to 1.2 GHz rather than 1.8 GHz and speeds up more slowly, and goes back to normal when the screen comes on or you quit. Play, pause and skip may react a little later with the screen off.
+- **Sync with PC:** Settings → Sync with PC syncs the Brick with B-Side for PC over Wi-Fi: play counts, listening time, playlists both ways, and the songs you downloaded on the Brick copied to the PC. [More below](#sync-with-pc).
 - **Hotkeys:** Menu + volume sets the screen's brightness; Menu + Start quits.
 - **Album view setting:** the Library's albums as a 4 × 2 grid (the default), three across with big covers as in the original, or a list.<br><img src=".github/resources/screenshots/b-side/album-view.png" width="420" alt="The Library's albums in a 4 × 2 grid">
 - **Clock setting:** the time at the top left on the 24-hour or the 12-hour clock.
@@ -142,6 +143,19 @@ Settings → **Library** has three views, changed with L2 and R2:
 
 X searches the view shown by title, artist, album or folder; Y goes to the matches. A deletes the song or album it's on from the SD card, after a dialog that starts on Cancel: a delete can't be undone. The song's `.lrc` lyrics go too, and any folder left with nothing but a cover in it. The library is scanned again afterwards.
 
+## Sync with PC
+
+B-Side for PC (Windows) keeps its library in step with the Brick's. It can sync with the Brick's card in the PC, or over Wi-Fi:
+
+1. Put the Brick and the PC on the same Wi-Fi network.
+2. On the Brick, open Settings → Sync with PC. It shows a four-digit code.
+3. On the PC, open Devices. The Brick shows under Nearby: choose Pair and type the code. You pair only once.
+4. The PC syncs while the page is open, and again each time you open it. The page says what changed.
+
+What syncs: how often you played each song and when (added up on both sides, never counted twice), time listened by day, the playlists in `Music/Playlists` (new, changed and deleted, both ways; when both sides changed the same one, the PC's wins and the Brick's is kept beside it as "Name (Brick)"), and songs on the Brick the PC doesn't have, which are copied to the same place in its music folder. Your queue stays on each device.
+
+The Brick listens on the network (UDP port 47123 and TCP port 47124) only while the page is open, and answers only PCs paired with its code.
+
 ## Bluetooth headphones
 
 Headphones and speakers connected in NextUI's settings control playback, with the screen on or off and in background play: play/pause, next and previous play, pause and skip, and on a podcast episode skip 30 seconds back and on. On AirPods and Beats these are the taps you've set for each earbud. B-Side registers with the Brick's Bluetooth service as the media player, so headphones know whether music is playing, as their pause on taking an earbud out needs, and can show the song's title and artist.
@@ -191,6 +205,7 @@ On the SD card:
 | Audiobooks | `Audiobooks/`: a file or a folder for each book |
 | Downloads | `Music/Boombrick/<Artist>/<Album>/`, shared with the original Boombrick |
 | Library, settings, covers, lyrics, downloader, Spotify sign-in | `.userdata/tg5040/Boombrick B-Side/` |
+| PCs paired for Sync with PC, and the Brick's sync id | `.userdata/tg5040/Boombrick B-Side/bside-sync.json`, `bside-device.json` |
 | Log | `.userdata/tg5040/logs/Boombrick B-Side.txt` |
 
 Settings → Storage shows how much room the caches take and clears them. Your music and downloads are never touched.
