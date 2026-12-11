@@ -29,6 +29,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -238,6 +239,8 @@ func (s *Server) routes() http.Handler {
 	m.HandleFunc("DELETE /list", s.keyed(s.listDel))
 	m.HandleFunc("GET /file", s.keyed(s.fileGet))
 	m.HandleFunc("DELETE /file", s.keyed(s.fileDel))
+	m.HandleFunc("PUT /file", s.keyed(s.filePut))
+	m.HandleFunc("GET /songs", s.keyed(s.songs))
 	m.HandleFunc("POST /done", s.keyed(s.done))
 	m.HandleFunc("POST /progress", s.keyed(s.progress))
 	return m
@@ -443,6 +446,14 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			st.Lists[n] = hex.EncodeToString(h[:])
 		}
 	}
+	st.Songs = s.songList()
+	json.NewEncoder(w).Encode(st)
+}
+
+// songList is the song files in the music folder, paths inside it with "/",
+// leaving out Playlists and hidden folders.
+func (s *Server) songList() []string {
+	out := []string{}
 	filepath.WalkDir(s.cfg.Music, func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -455,11 +466,66 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		if musicExt[strings.ToLower(filepath.Ext(p))] && !strings.HasPrefix(e.Name(), ".") {
-			st.Songs = append(st.Songs, filepath.ToSlash(rel))
+			out = append(out, filepath.ToSlash(rel))
 		}
 		return nil
 	})
-	json.NewEncoder(w).Encode(st)
+	return out
+}
+
+// songs is the PC asking what songs the Brick has and how much room is left,
+// to make it match the PC: {songs, free}.
+func (s *Server) songs(w http.ResponseWriter, r *http.Request) {
+	free := int64(-1)
+	var fs syscall.Statfs_t
+	if syscall.Statfs(s.cfg.Music, &fs) == nil {
+		free = int64(fs.Bavail) * int64(fs.Bsize)
+	}
+	json.NewEncoder(w).Encode(map[string]any{"songs": s.songList(), "free": free})
+}
+
+// putExt is what the PC may copy into the music folder: songs, their lyrics,
+// and folder pictures.
+var putExt = map[string]bool{".lrc": true, ".jpg": true, ".jpeg": true, ".png": true, ".webp": true}
+
+// filePut is the PC copying one of its songs (or its lyrics or folder
+// picture) here, to make the Brick match it. Written beside under a hidden
+// name first, so a broken copy never shows as a song.
+func (s *Server) filePut(w http.ResponseWriter, r *http.Request) {
+	rel := r.URL.Query().Get("p")
+	ext := strings.ToLower(path.Ext(rel))
+	if !safe(rel) || !(musicExt[ext] || putExt[ext]) || strings.HasPrefix(strings.ToLower(rel), "playlists/") {
+		http.Error(w, "bad path", http.StatusBadRequest)
+		return
+	}
+	p := filepath.Join(s.cfg.Music, filepath.FromSlash(rel))
+	tmp := filepath.Join(filepath.Dir(p), ".bside-in-"+filepath.Base(p))
+	err := func() error {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		f, err := os.Create(tmp)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(f, r.Body); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+		return os.Rename(tmp, p)
+	}()
+	if err != nil {
+		os.Remove(tmp)
+		http.Error(w, err.Error(), http.StatusInternalServerError) // the PC counts it; the sync goes on
+		return
+	}
+	if musicExt[ext] {
+		s.noteLocked("From the PC: " + songName(rel))
+	}
+	w.Write([]byte(`{"ok":true}`))
 }
 
 func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
@@ -719,6 +785,8 @@ type report struct {
 	SongsToPC     int      `json:"songsToPC"`
 	SongsFailed   int      `json:"songsFailed"`
 	SongsDup      int      `json:"songsDup"`
+	SongsGone     int      `json:"songsGone"`
+	SongsToDevice int      `json:"songsToDevice"`
 	BooksToPC     []string `json:"booksToPC"`
 	BooksToDevice []string `json:"booksToDevice"`
 }
@@ -744,6 +812,9 @@ func (s *Server) progress(w http.ResponseWriter, r *http.Request) {
 	}
 	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
 	s.mu.Lock()
+	if !s.st.Busy && s.st.Stage == "" && in.Stage != "" {
+		s.st.Feed, s.st.Err = nil, "" // a new job outside a sync (making the Brick match the PC)
+	}
 	s.st.Stage, s.st.Done, s.st.Total = in.Stage, in.Done, in.Total
 	s.mu.Unlock()
 	w.Write([]byte(`{"ok":true}`))
@@ -781,6 +852,12 @@ func (r report) String() string {
 	}
 	if r.SongsToPC > 0 {
 		parts = append(parts, n(int64(r.SongsToPC), "new song", "new songs")+" copied to the PC")
+	}
+	if r.SongsToDevice > 0 {
+		parts = append(parts, n(int64(r.SongsToDevice), "song", "songs")+" copied from the PC")
+	}
+	if r.SongsGone > 0 {
+		parts = append(parts, n(int64(r.SongsGone), "song", "songs")+" deleted, as on the PC")
 	}
 	if l := len(r.BooksToDevice); l > 0 {
 		parts = append(parts, n(int64(l), "audiobook place", "audiobook places")+" from the PC")

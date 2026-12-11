@@ -2,6 +2,10 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.18]
+
+- Sync with PC: B-Side for PC can make the Brick match its library. On the PC, open Devices, then the Brick, then Make the Brick match this PC. It shows what would change first: the songs on the Brick that aren't in the PC's music folder, which are deleted from the Brick, and the PC's songs the Brick hasn't got, which are copied to the same folders on it. Nothing changes until you say so there. The Brick's sync page shows each song as it goes, and the library updates when it's done. Keep the page open until then. Needs B-Side for PC pc-29 or newer.
+
 ## [v0.7.17]
 
 - Sync with PC moved to the quick menu (Menu), out of Settings, and is easier to follow. A bar shows what the sync is doing and how far it's got, such as copying 3 of 8 songs to the PC, and a list under it shows each thing as it happens: plays and listening time from the PC, playlists sent each way, songs copied to the PC or deleted as on the PC. B closes the page and goes back to what you were doing. The PC's own steps need B-Side for PC pc-27 or newer; older PCs still sync, and the list still fills in.

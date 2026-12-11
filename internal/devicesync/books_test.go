@@ -53,3 +53,39 @@ func TestBooks(t *testing.T) {
 		t.Fatalf("feed %q", st.Feed)
 	}
 }
+
+func TestPutAndSongs(t *testing.T) {
+	dir := t.TempDir()
+	music := filepath.Join(dir, "Music")
+	os.MkdirAll(filepath.Join(music, "A"), 0o755)
+	os.WriteFile(filepath.Join(music, "A", "1.mp3"), []byte("x"), 0o644)
+	s := &Server{cfg: Config{Music: music}}
+	w := httptest.NewRecorder()
+	s.filePut(w, httptest.NewRequest("PUT", "/file?p=B/C/2.flac", bytes.NewReader([]byte("song"))))
+	if w.Code != 200 {
+		t.Fatalf("put %d %s", w.Code, w.Body)
+	}
+	if b, _ := os.ReadFile(filepath.Join(music, "B", "C", "2.flac")); string(b) != "song" {
+		t.Fatalf("got %q", b)
+	}
+	for _, bad := range []string{"../x.mp3", "B/x.exe", "Playlists/x.mp3", "/abs.mp3"} {
+		w = httptest.NewRecorder()
+		s.filePut(w, httptest.NewRequest("PUT", "/file?p="+bad, bytes.NewReader([]byte("x"))))
+		if w.Code != 400 {
+			t.Fatalf("%s: %d", bad, w.Code)
+		}
+	}
+	w = httptest.NewRecorder()
+	s.songs(w, httptest.NewRequest("GET", "/songs", nil))
+	var out struct {
+		Songs []string
+		Free  int64
+	}
+	json.Unmarshal(w.Body.Bytes(), &out)
+	if len(out.Songs) != 2 || out.Free <= 0 {
+		t.Fatalf("songs %+v", out)
+	}
+	if st := s.Status(); len(st.Feed) != 1 || st.Feed[0] != "From the PC: 2 · C" {
+		t.Fatalf("feed %q", st.Feed)
+	}
+}
