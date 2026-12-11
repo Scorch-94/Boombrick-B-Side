@@ -2,6 +2,11 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.17]
+
+- Sync with PC moved to the quick menu (Menu), out of Settings, and is easier to follow. A bar shows what the sync is doing and how far it's got, such as copying 3 of 8 songs to the PC, and a list under it shows each thing as it happens: plays and listening time from the PC, playlists sent each way, songs copied to the PC or deleted as on the PC. B closes the page and goes back to what you were doing. The PC's own steps need B-Side for PC pc-27 or newer; older PCs still sync, and the list still fills in.
+- Sync with PC: audiobook places sync too. Wherever you listened last, on the Brick, the PC or the RP5, is where each book picks up on the others after a sync: the part, the time into it, and whether you finished it. Books match by where they are in the Audiobooks folder, so keep the same folders on each. Needs B-Side for PC pc-28 or newer.
+
 ## [v0.7.16]
 
 - Sync with PC: songs you delete on the PC can be deleted on the Brick too. After a sync, B-Side for PC lists the songs that are gone from its music folder but still on the Brick (deleted there, or extra copies of songs it keeps elsewhere, as when you clear out duplicates) and asks before deleting them; their lyrics go with them, and a folder left empty. Songs on the Brick that the PC already has elsewhere are no longer copied back to it.

@@ -25,7 +25,9 @@ type Actions struct {
 	OpenSettings func()
 	// Bluetooth opens the Bluetooth devices list; nil leaves the row out.
 	Bluetooth func()
-	Quit      func()
+	// SyncPC opens Sync with PC; nil leaves the row out.
+	SyncPC func()
+	Quit   func()
 	// Playing reports whether music plays, as Play in background shows only
 	// then; PlayInBackground hands the music over. Without it the row never
 	// shows.
@@ -49,6 +51,7 @@ const (
 	rowScreen
 	rowBackground
 	rowBluetooth
+	rowSync
 	rowSettings
 	rowQuit
 	rowCount
@@ -87,6 +90,7 @@ func New(act Actions) *Menu {
 		rowScreen:     {Icon: "power", Label: "Screen off"},
 		rowBackground: {Icon: "music", Label: "Play in background"},
 		rowBluetooth:  {Icon: "headphones", Label: "Bluetooth devices", Chevron: true},
+		rowSync:       {Icon: "wifi", Label: "Sync with PC", Chevron: true},
 		rowSettings:   {Icon: "settings", Label: "Settings", Chevron: true},
 		rowQuit:       {Icon: "logout", Label: "Quit Boombrick"},
 	}
@@ -96,6 +100,7 @@ func New(act Actions) *Menu {
 		rowScreen:     {{Key: "A", Label: "Turn off"}, {Key: "B", Label: "Close"}},
 		rowBackground: {{Key: "A", Label: "Play in background"}, {Key: "B", Label: "Close"}},
 		rowBluetooth:  {{Key: "A", Label: "Open"}, {Key: "B", Label: "Close"}},
+		rowSync:       {{Key: "A", Label: "Open"}, {Key: "B", Label: "Close"}},
 		rowSettings:   {{Key: "A", Label: "Open"}, {Key: "B", Label: "Close"}},
 		rowQuit:       {{Key: "A", Label: "Quit"}, {Key: "B", Label: "Close"}},
 	}
@@ -110,6 +115,7 @@ func (m *Menu) Open(now time.Time) {
 		case r == rowBackground && (m.act.PlayInBackground == nil || m.act.Playing == nil || !m.act.Playing()):
 		case r == rowSpeed && (m.act.SetSpeed == nil || m.act.Spoken == nil || !m.act.Spoken()):
 		case r == rowBluetooth && m.act.Bluetooth == nil:
+		case r == rowSync && m.act.SyncPC == nil:
 		default:
 			m.visible = append(m.visible, r)
 		}
@@ -206,6 +212,9 @@ func (m *Menu) do(now time.Time) {
 	case rowBluetooth:
 		m.close(now)
 		m.act.Bluetooth()
+	case rowSync:
+		m.close(now)
+		m.act.SyncPC()
 	case rowSettings:
 		m.close(now)
 		m.act.OpenSettings()

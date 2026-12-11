@@ -481,11 +481,15 @@ func run(started time.Time) error {
 		Device:           "TrimUI Brick",
 		// Sync with B-Side for PC over Wi-Fi: the history and playlists it
 		// changed are read again after.
-		PCSync: &pcSync{cfg: devicesync.Config{DB: db.DB, Music: paths.Music, Data: paths.Data, Name: "Brick", Kind: "brick",
+		PCSync: &pcSync{cfg: devicesync.Config{DB: db.DB, Music: paths.Music, Books: paths.Audiobooks(), Data: paths.Data, Name: "Brick", Kind: "brick",
 			Changed: func() {
 				rescan()
 				select {
 				case played <- struct{}{}:
+				default:
+				}
+				select { // audiobook places may have come from the PC
+				case booksSaved <- struct{}{}:
 				default:
 				}
 			}}},

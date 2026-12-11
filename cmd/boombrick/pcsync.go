@@ -33,5 +33,5 @@ func (p *pcSync) Status() settingsscreen.SyncStatus {
 	}
 	st := p.srv.Status()
 	return settingsscreen.SyncStatus{Addr: st.Addr, Code: st.Code, Paired: st.Paired, Busy: st.Busy, Copying: st.Copying,
-		PC: st.PC, Last: st.Last, LastAt: st.LastAt, Err: st.Err}
+		PC: st.PC, Last: st.Last, LastAt: st.LastAt, Err: st.Err, Stage: st.Stage, Done: st.Done, Total: st.Total, Feed: st.Feed}
 }

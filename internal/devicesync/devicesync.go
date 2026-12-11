@@ -41,6 +41,7 @@ const (
 type Config struct {
 	DB      *sql.DB
 	Music   string // the music folder (/mnt/SDCARD/Music)
+	Books   string // the Audiobooks folder (/mnt/SDCARD/Audiobooks); "" leaves places out
 	Data    string // B-Side's data folder
 	Name    string // shown on the PC: "Brick"
 	Kind    string // "brick"
@@ -58,7 +59,15 @@ type Status struct {
 	LastAt  time.Time
 	Err     string
 	Copying bool // the PC is copying songs
+
+	// How the sync goes, as the PC tells it: the step, and how far through
+	// it (Total 0: no count). Feed is what was synced, newest first.
+	Stage       string
+	Done, Total int
+	Feed        []string
 }
+
+const feedMax = 60
 
 type Server struct {
 	cfg  Config
@@ -121,8 +130,9 @@ func (s *Server) Status() Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	st := s.st
+	st.Feed = append([]string(nil), s.st.Feed...)
 	if st.Busy && time.Since(s.seen) > 2*time.Minute {
-		st.Busy = false // the PC went away mid-sync
+		st.Busy, st.Stage = false, "" // the PC went away mid-sync
 	}
 	if st.Addr == "" {
 		st.Addr = ownAddr()
@@ -130,6 +140,32 @@ func (s *Server) Status() Status {
 	}
 	return st
 }
+
+// note adds a line to the feed. Call with s.mu held.
+func (s *Server) note(line string) {
+	s.st.Feed = append([]string{line}, s.st.Feed...)
+	if len(s.st.Feed) > feedMax {
+		s.st.Feed = s.st.Feed[:feedMax]
+	}
+}
+
+func (s *Server) noteLocked(line string) {
+	s.mu.Lock()
+	s.note(line)
+	s.mu.Unlock()
+}
+
+// songName is how the feed names a song file: its name without the
+// extension, and its folder.
+func songName(rel string) string {
+	base := strings.TrimSuffix(path.Base(rel), path.Ext(rel))
+	if dir := path.Dir(rel); dir != "." {
+		return base + " · " + path.Base(dir)
+	}
+	return base
+}
+
+func listName(n string) string { return strings.TrimSuffix(n, filepath.Ext(n)) }
 
 func (s *Server) file(name string) string { return filepath.Join(s.cfg.Data, name) }
 
@@ -203,6 +239,7 @@ func (s *Server) routes() http.Handler {
 	m.HandleFunc("GET /file", s.keyed(s.fileGet))
 	m.HandleFunc("DELETE /file", s.keyed(s.fileDel))
 	m.HandleFunc("POST /done", s.keyed(s.done))
+	m.HandleFunc("POST /progress", s.keyed(s.progress))
 	return m
 }
 
@@ -213,7 +250,8 @@ func (s *Server) keyed(h http.HandlerFunc) http.HandlerFunc {
 		if ok {
 			s.seen = time.Now()
 			if !s.st.Busy && r.URL.Path == "/state" {
-				s.st.Busy, s.st.PC, s.st.Err = true, pc, ""
+				s.st.Busy, s.st.PC, s.st.Err, s.st.Copying = true, pc, "", false
+				s.st.Stage, s.st.Done, s.st.Total, s.st.Feed = "Comparing with "+pc, 0, 0, nil
 			}
 		}
 		s.mu.Unlock()
@@ -294,11 +332,59 @@ type state struct {
 	Days  map[string]int64  `json:"days"`
 	Lists map[string]string `json:"lists"`
 	Songs []string          `json:"songs"`
+	Books map[string]book   `json:"books,omitempty"`
 }
 
 type applyReq struct {
 	Plays []play           `json:"plays"`
 	Days  map[string]int64 `json:"days"`
+	Books map[string]book  `json:"books,omitempty"`
+}
+
+// book is where the listener is in an audiobook: Book and Part are paths
+// inside the Audiobooks folder with "/", keyed by Book in lower case. The
+// newer place (Upd, Unix ms) wins.
+type book struct {
+	Book string `json:"book"`
+	Part string `json:"part"`
+	Ms   int64  `json:"ms"`
+	Fin  bool   `json:"fin,omitempty"`
+	Upd  int64  `json:"upd"`
+}
+
+// books is every audiobook place in the Audiobooks folder, by lower-case
+// Book, with each row's own book path.
+func (s *Server) books() (map[string]book, map[string]string) {
+	out, own := map[string]book{}, map[string]string{}
+	if s.cfg.Books == "" {
+		return out, own
+	}
+	prefix := filepath.ToSlash(s.cfg.Books) + "/"
+	rows, err := s.cfg.DB.Query(`SELECT book, part, position, finished, updated FROM audiobooks`)
+	if err != nil {
+		return out, own
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var b book
+		var bk, part string
+		if rows.Scan(&bk, &part, &b.Ms, &b.Fin, &b.Upd) != nil || !strings.HasPrefix(bk, prefix) {
+			continue
+		}
+		b.Book, b.Part = bk[len(prefix):], strings.TrimPrefix(part, prefix)
+		k := strings.ToLower(b.Book)
+		out[k], own[k] = b, bk
+	}
+	return out, own
+}
+
+// clock is a place's time into its part, as 1:02:03 or 2:03.
+func clock(ms int64) string {
+	t := ms / 1000
+	if t >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", t/3600, t/60%60, t%60)
+	}
+	return fmt.Sprintf("%d:%02d", t/60, t%60)
 }
 
 // key is a plays row's key: its file inside the music folder, its Spotify
@@ -345,6 +431,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	st.Books, _ = s.books()
 	entries, _ := os.ReadDir(filepath.Join(s.cfg.Music, "Playlists"))
 	for _, e := range entries {
 		n := e.Name()
@@ -395,6 +482,7 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	have, own := s.books() // read before the transaction holds the database
 	tx, err := s.cfg.DB.Begin()
 	if err != nil {
 		s.fail(w, err)
@@ -402,12 +490,14 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 	music := filepath.ToSlash(s.cfg.Music) + "/"
+	var plays int64 // added
 	for _, p := range in.Plays {
 		if song, ok := songOf[p.Key]; ok {
 			if _, err := tx.Exec(`UPDATE plays SET count = count + ?, last = MAX(last, ?) WHERE song = ?`, p.Count, p.Last, song); err != nil {
 				s.fail(w, err)
 				return
 			}
+			plays += max(p.Count, 0)
 			continue
 		}
 		if p.Count <= 0 {
@@ -432,6 +522,7 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
+		plays += p.Count
 	}
 	for d, ms := range in.Days {
 		if _, err := tx.Exec(`INSERT INTO listening (day, ms) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET ms = ms + excluded.ms`, d, ms); err != nil {
@@ -439,10 +530,52 @@ func (s *Server) apply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var bookLines []string
+	for k, b := range in.Books {
+		if s.cfg.Books == "" || !safe(b.Book) || !safe(b.Part) || b.Upd <= have[k].Upd {
+			continue
+		}
+		bk, ok := own[k]
+		if !ok {
+			bk = filepath.Join(s.cfg.Books, filepath.FromSlash(b.Book))
+			if _, err := os.Stat(bk); err != nil {
+				continue // not on this Brick
+			}
+		}
+		if _, err := tx.Exec(`INSERT INTO audiobooks (book, part, position, finished, updated) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (book) DO UPDATE SET part = excluded.part, position = excluded.position,
+			finished = excluded.finished, updated = excluded.updated`,
+			bk, filepath.Join(s.cfg.Books, filepath.FromSlash(b.Part)), b.Ms, b.Fin, b.Upd); err != nil {
+			s.fail(w, err)
+			return
+		}
+		name := strings.TrimSuffix(filepath.Base(bk), filepath.Ext(bk))
+		if b.Fin {
+			bookLines = append(bookLines, "Audiobook finished on the PC: "+name)
+		} else {
+			bookLines = append(bookLines, "Audiobook place from the PC: "+name+" · "+clock(b.Ms)+" into "+strings.TrimSuffix(path.Base(b.Part), path.Ext(b.Part)))
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		s.fail(w, err)
 		return
 	}
+	var ms int64
+	for _, x := range in.Days {
+		ms += x
+	}
+	s.mu.Lock()
+	if plays > 0 {
+		s.note(plural(plays, "play", "plays") + " from the PC")
+	}
+	if ms >= 60000 {
+		s.note(plural(ms/60000, "minute", "minutes") + " listened on the PC")
+	}
+	sort.Strings(bookLines)
+	for _, l := range bookLines {
+		s.note(l)
+	}
+	s.mu.Unlock()
 	w.Write([]byte(`{"ok":true}`))
 }
 
@@ -466,6 +599,7 @@ func (s *Server) listGet(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad name", http.StatusBadRequest)
 		return
 	}
+	s.noteLocked("Playlist to the PC: " + listName(filepath.Base(p)))
 	http.ServeFile(w, r, p)
 }
 
@@ -490,6 +624,7 @@ func (s *Server) listPut(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	s.noteLocked("Playlist from the PC: " + listName(filepath.Base(p)))
 	w.Write([]byte(`{"ok":true}`))
 }
 
@@ -503,6 +638,7 @@ func (s *Server) listDel(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	s.noteLocked("Playlist deleted, as on the PC: " + listName(filepath.Base(p)))
 	w.Write([]byte(`{"ok":true}`))
 }
 
@@ -514,6 +650,9 @@ func (s *Server) fileGet(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	s.st.Copying = true
+	if musicExt[strings.ToLower(path.Ext(rel))] {
+		s.note("To the PC: " + songName(rel))
+	}
 	s.mu.Unlock()
 	http.ServeFile(w, r, filepath.Join(s.cfg.Music, filepath.FromSlash(rel)))
 }
@@ -533,6 +672,7 @@ func (s *Server) fileDel(w http.ResponseWriter, r *http.Request) {
 	}
 	os.Remove(strings.TrimSuffix(p, filepath.Ext(p)) + ".lrc")
 	prune(filepath.Dir(p), s.cfg.Music)
+	s.noteLocked("Deleted, as on the PC: " + songName(rel))
 	if s.cfg.Changed != nil {
 		s.cfg.Changed() // the library looks again
 	}
@@ -579,6 +719,8 @@ type report struct {
 	SongsToPC     int      `json:"songsToPC"`
 	SongsFailed   int      `json:"songsFailed"`
 	SongsDup      int      `json:"songsDup"`
+	BooksToPC     []string `json:"booksToPC"`
+	BooksToDevice []string `json:"booksToDevice"`
 }
 
 func (s *Server) done(w http.ResponseWriter, r *http.Request) {
@@ -586,11 +728,32 @@ func (s *Server) done(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&rep)
 	s.mu.Lock()
 	s.st.Busy, s.st.Copying, s.st.Last, s.st.LastAt = false, false, rep.String(), time.Now()
+	s.st.Stage, s.st.Done, s.st.Total = "", 0, 0
 	s.mu.Unlock()
 	if s.cfg.Changed != nil {
 		s.cfg.Changed()
 	}
 	w.Write([]byte(`{"ok":true}`))
+}
+
+// progress is the PC telling how the sync goes: {stage, done, total}.
+func (s *Server) progress(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Stage       string
+		Done, Total int
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	s.mu.Lock()
+	s.st.Stage, s.st.Done, s.st.Total = in.Stage, in.Done, in.Total
+	s.mu.Unlock()
+	w.Write([]byte(`{"ok":true}`))
+}
+
+func plural(x int64, one, many string) string {
+	if x == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprint(x) + " " + many
 }
 
 func (r report) String() string {
@@ -618,6 +781,12 @@ func (r report) String() string {
 	}
 	if r.SongsToPC > 0 {
 		parts = append(parts, n(int64(r.SongsToPC), "new song", "new songs")+" copied to the PC")
+	}
+	if l := len(r.BooksToDevice); l > 0 {
+		parts = append(parts, n(int64(l), "audiobook place", "audiobook places")+" from the PC")
+	}
+	if l := len(r.BooksToPC); l > 0 {
+		parts = append(parts, n(int64(l), "audiobook place", "audiobook places")+" to the PC")
 	}
 	if len(parts) == 0 {
 		return "Nothing new to sync"
