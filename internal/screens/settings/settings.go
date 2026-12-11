@@ -298,6 +298,15 @@ func New(opts Options) *Screen {
 	return s
 }
 
+// OpenSync shows Sync with PC alone, as the quick menu opens it: B closes it.
+func (s *Screen) OpenSync() {
+	if s.opts.PCSync == nil {
+		return
+	}
+	s.sync = newSyncPage(s.opts.PCSync)
+	s.sync.alone = true
+}
+
 // Closed stops Sync with PC's server when Settings closes on its page.
 func (s *Screen) Closed() {
 	if s.sync != nil {
@@ -399,7 +408,7 @@ func (s *Screen) shown(item int) bool {
 	case rowLibrary:
 		return s.opts.Library != nil
 	case rowSync:
-		return s.opts.PCSync != nil
+		return false // in the quick menu (Settings.OpenSync)
 	case rowFn, rowLock, rowDarkDpad, rowPowerSave:
 		return s.opts.FunctionButtons
 	case rowF1, rowF2, rowBoth, rowF1Double, rowF2Double, rowF1Long, rowF2Long:
@@ -738,7 +747,7 @@ func (s *Screen) Animating(now time.Time) bool {
 // is shown.
 func (s *Screen) Due(t time.Time) (time.Time, bool) {
 	if s.sync != nil {
-		return t.Add(time.Second), true // the sync's progress
+		return t.Add(200 * time.Millisecond), true // the sync's progress, and its bar
 	}
 	if s.storage != nil || s.integrations != nil || s.library != nil || s.fn != nil {
 		return time.Time{}, false

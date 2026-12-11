@@ -622,8 +622,15 @@ func (a *App) quickMenu() *quickmenu.Menu {
 			o.Library = libraryManager{a}
 		}
 		o.PCSync = a.opts.PCSync
-		at := a.shell.add(overlay{button: input.None, screen: settingsscreen.New(o)})
+		set := settingsscreen.New(o)
+		at := a.shell.add(overlay{button: input.None, screen: set})
 		act.OpenSettings = func() { a.shell.openOverlay(at, time.Now()) }
+		if o.PCSync != nil {
+			act.SyncPC = func() {
+				a.shell.openOverlay(at, time.Now())
+				set.OpenSync()
+			}
+		}
 	}
 	return quickmenu.New(act)
 }

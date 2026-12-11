@@ -147,6 +147,10 @@ func TestServer(t *testing.T) {
 	if c := call(t, "POST", base+"/apply", tok, ap, nil); c != 200 {
 		t.Fatalf("apply %d", c)
 	}
+	call(t, "POST", base+"/progress", tok, map[string]any{"stage": "Copying new songs to the PC", "done": 2, "total": 5}, nil)
+	if st := s.Status(); st.Stage != "Copying new songs to the PC" || st.Done != 2 || st.Total != 5 || len(st.Feed) < 1 || st.Feed[0] != "7 plays from the PC" {
+		t.Fatalf("progress %+v", st)
+	}
 	var cnt, last int64
 	db.QueryRow(`SELECT count, last FROM plays WHERE song = ?`, one).Scan(&cnt, &last)
 	if cnt != 5 || last != 500 {
