@@ -152,7 +152,7 @@ B-Side for PC (Windows) keeps its library in step with the Brick's. It can sync 
 3. On the PC, open Devices. The Brick shows under Nearby: choose Pair and type the code. You pair only once.
 4. The PC syncs while the page is open, and again each time you open it. The page says what changed.
 
-What syncs: how often you played each song and when (added up on both sides, never counted twice), time listened by day, the playlists in `Music/Playlists` (new, changed and deleted, both ways; when both sides changed the same one, the PC's wins and the Brick's is kept beside it as "Name (Brick)"), and songs on the Brick the PC doesn't have, which are copied to the same place in its music folder. Your queue stays on each device.
+What syncs: how often you played each song and when (added up on both sides, never counted twice), time listened by day, the playlists in `Music/Playlists` (new, changed and deleted, both ways; when both sides changed the same one, the PC's wins and the Brick's is kept beside it as "Name (Brick)"), and songs on the Brick the PC doesn't have, which are copied to the same place in its music folder. Songs you delete on the PC (duplicates you cleared out, say) are listed on the PC after a sync, and deleted on the Brick too if you say so. Songs the PC already has elsewhere aren't copied back to it. Your queue stays on each device.
 
 The Brick listens on the network (UDP port 47123 and TCP port 47124) only while the page is open, and answers only PCs paired with its code.
 

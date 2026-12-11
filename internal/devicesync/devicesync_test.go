@@ -196,6 +196,25 @@ func TestServer(t *testing.T) {
 		t.Fatalf("escape %d", c)
 	}
 
+	// Deleting a song the PC deleted, with its .lrc and emptied folder.
+	os.MkdirAll(filepath.Join(music, "Gone", "Album"), 0o755)
+	os.WriteFile(filepath.Join(music, "Gone", "Album", "x.opus"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(music, "Gone", "Album", "x.lrc"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(music, "Gone", "Album", "cover.jpg"), []byte("x"), 0o644)
+	if c := call(t, "DELETE", base+"/file?p=Gone/Album/x.opus", tok, nil, nil); c != 200 {
+		t.Fatalf("delete %d", c)
+	}
+	if _, err := os.Stat(filepath.Join(music, "Gone")); !os.IsNotExist(err) {
+		t.Fatal("folder left")
+	}
+	if c := call(t, "DELETE", base+"/file?p=../data/b.db", tok, nil, nil); c != 400 {
+		t.Fatalf("delete escape %d", c)
+	}
+	if c := call(t, "DELETE", base+"/file?p=Playlists/New.m3u", tok, nil, nil); c != 400 {
+		t.Fatalf("delete non-song %d", c)
+	}
+	changed = 0
+
 	// Done.
 	call(t, "POST", base+"/done", tok, report{PlaysToDevice: 7, ListsToDevice: []string{"New.m3u"}}, nil)
 	if st := s.Status(); st.Busy || st.Last != "7 plays from the PC · 1 playlist from the PC" || changed != 1 || st.PC != "Desk" {
