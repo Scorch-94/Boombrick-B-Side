@@ -4,7 +4,7 @@ All notable changes to Boombrick. Versions match the release tags.
 
 ## [v0.7.17]
 
-- Sync with PC moved to the quick menu (Menu), out of Settings, and is easier to follow. A bar shows what the sync is doing and how far it's got, such as copying 3 of 8 songs to the PC, and a list under it shows each thing as it happens: plays and listening time from the PC, playlists sent each way, songs copied to the PC or deleted as on the PC. B closes the page and goes back to what you were doing. The PC's own steps need B-Side for PC pc-28 or newer; older PCs still sync, and the list still fills in.
+- Sync with PC moved to the quick menu (Menu), out of Settings, and is easier to follow. A bar shows what the sync is doing and how far it's got, such as copying 3 of 8 songs to the PC, and a list under it shows each thing as it happens: plays and listening time from the PC, playlists sent each way, songs copied to the PC or deleted as on the PC. B closes the page and goes back to what you were doing. The PC's own steps need B-Side for PC pc-27 or newer; older PCs still sync, and the list still fills in.
 
 ## [v0.7.16]
 
