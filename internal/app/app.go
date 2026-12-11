@@ -135,6 +135,9 @@ type Options struct {
 	// Fonts holds the fonts downloaded for other scripts and emoji, and
 	// fetches those text needs; nil draws such text as missing.
 	Fonts Fonts
+	// PCSync syncs with B-Side for PC over Wi-Fi from Settings' Sync with PC
+	// page; nil: no such page.
+	PCSync settingsscreen.PCSync
 	// Version and Device are shown at the foot of Settings.
 	Version, Device string
 	// ToolReleases and Releases find yt-dlp's and Boombrick's latest
@@ -618,6 +621,7 @@ func (a *App) quickMenu() *quickmenu.Menu {
 		if a.opts.MusicDir != "" {
 			o.Library = libraryManager{a}
 		}
+		o.PCSync = a.opts.PCSync
 		at := a.shell.add(overlay{button: input.None, screen: settingsscreen.New(o)})
 		act.OpenSettings = func() { a.shell.openOverlay(at, time.Now()) }
 	}

@@ -4,6 +4,7 @@ All notable changes to Boombrick. Versions match the release tags.
 
 ## [v0.7.15]
 
+- Settings: Sync with PC. With the Brick on Wi-Fi and this page open, B-Side for PC finds the Brick under Devices → Nearby; pair it once with the four-digit code the page shows. The PC then syncs while the page is open, as it does when the Brick's card is in the PC: plays and listening time are added up on both (never counted twice), playlists go both ways (when both changed one, the PC's wins and the Brick's is kept beside it as "Name (Brick)"), and songs new on the Brick, YouTube downloads among them, are copied to the PC. The page says how the sync went. Nothing listens on the network once you leave it.
 - Lock / unlock works with the screen off. Whichever press it's set to (F1 + F2 together, say) now unlocks the buttons with the screen off, and the same press locks them again, without turning the screen on. Nothing else does anything while they're locked. A quiet two-note sound says which happened: rising as they unlock, falling as they lock. It plays over the music if something's playing, and on its own if not.
 
 ## [v0.7.14]
