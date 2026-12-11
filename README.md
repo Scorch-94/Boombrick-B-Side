@@ -154,6 +154,8 @@ B-Side for PC (Windows) keeps its library in step with the Brick's. It can sync 
 
 What syncs: how often you played each song and when (added up on both sides, never counted twice), time listened by day, the playlists in `Music/Playlists` (new, changed and deleted, both ways; when both sides changed the same one, the PC's wins and the Brick's is kept beside it as "Name (Brick)"), and songs on the Brick the PC doesn't have, which are copied to the same place in its music folder. Songs you delete on the PC (duplicates you cleared out, say) are listed on the PC after a sync, and deleted on the Brick too if you say so. Songs the PC already has elsewhere aren't copied back to it. Your place in each audiobook syncs too: the one listened to last, on whichever device, wins; books match by their place in the `Audiobooks` folder. Your queue stays on each device.
 
+To make the Brick's music the same as the PC's, open the Brick on the PC's Devices page and choose **Make the Brick match this PC**. It lists what would change: songs on the Brick that the PC's music folder doesn't have are deleted from the Brick, and the PC's songs the Brick hasn't got are copied to it. Nothing changes until you confirm on the PC.
+
 The Brick listens on the network (UDP port 47123 and TCP port 47124) only while the page is open, and answers only PCs paired with its code.
 
 ## Bluetooth headphones
@@ -185,7 +187,8 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | L2, R2 | Filters in the Library, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
 | Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it; on a Spotify playlist's or album's page, import all its songs |
-| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), screen off, play in background, Bluetooth devices, Sync with PC, Settings, quit |
+| Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), play in background, Bluetooth devices, Sync with PC, Settings, quit |
+| Menu, Menu (double tap) | Home tab, at its top |
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
 | Menu + Start | Quit |
 | Power | Screen off and on; hold for a second to power off |

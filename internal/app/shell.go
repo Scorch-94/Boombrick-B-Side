@@ -50,6 +50,7 @@ type shell struct {
 	menu     modal      // opened by Menu; nil for none
 	alert    modal      // a dialog opened by news, over everything, the menu too; nil for none
 	menuDown bool       // Menu is down, and opens the menu when let go unless another button comes first
+	menuAt   time.Time  // when Menu last opened the menu, for a double tap
 	toast    string
 	volume   int       // the level the volume pill shows
 	volumeOn bool      // the toast is the volume pill, and toast is empty
@@ -138,6 +139,24 @@ func (s *shell) showTab(t int, now time.Time) {
 	}
 	s.tab, s.leaving = t, nil
 	s.trans.Set(1)
+}
+
+// menuDoubleTap is how soon a second tap of Menu must follow the first to go
+// Home.
+const menuDoubleTap = 400 * time.Millisecond
+
+// goHome shows the Home tab at its top, closing any overlay.
+func (s *shell) goHome(now time.Time) {
+	if s.place(widgets.TabHome) < 0 {
+		return
+	}
+	s.showTab(widgets.TabHome, now)
+	if st := s.stacks[widgets.TabHome]; len(st) > 1 {
+		for i := 1; i < len(st); i++ {
+			st[i] = nil
+		}
+		s.stacks[widgets.TabHome] = st[:1]
+	}
 }
 
 // tabs is the IDs of the tabs shown, in order.
@@ -246,13 +265,20 @@ func (s *shell) handle(e input.Event, now time.Time) bool {
 		return s.alert.Handle(e, now)
 	}
 	if s.menu != nil && s.menu.IsOpen() {
-		return s.menu.Handle(e, now)
+		changed := s.menu.Handle(e, now)
+		// Menu tapped twice: the menu the first tap opened closes, and Home shows.
+		if e.Kind == input.Press && e.Button == input.Menu && !s.menu.IsOpen() && now.Sub(s.menuAt) <= menuDoubleTap {
+			s.goHome(now)
+			return true
+		}
+		return changed
 	}
 	if e.Kind == input.Release && e.Button == input.Menu && s.menuDown {
 		s.menuDown = false
 		// A dialog may have opened meanwhile; it keeps Menu.
 		if c, ok := s.active().(screens.Claimer); !ok || !c.Claims(input.Menu) {
 			s.menu.Open(now)
+			s.menuAt = now
 			return true
 		}
 	}

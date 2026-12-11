@@ -61,6 +61,9 @@ const (
 const (
 	padTop  = 36
 	padSide = 20 // the rows' own padding brings their text in to the title's 40
+	// compactRow is a row's height when the menu has more rows than fit at
+	// the usual height.
+	compactRow = 62
 )
 
 var title = text.Style{Face: text.OutfitSemiBold, Size: 42}
@@ -79,6 +82,7 @@ type Menu struct {
 	speed   float64      // the speed the speed row last showed
 	hints   [rowCount][]widgets.Hint
 	visible []int // the rows shown, as they were when the menu opened
+	top     int   // the first of them drawn, when they don't all fit
 }
 
 // New returns the menu, closed.
@@ -114,13 +118,14 @@ func (m *Menu) Open(now time.Time) {
 		switch {
 		case r == rowBackground && (m.act.PlayInBackground == nil || m.act.Playing == nil || !m.act.Playing()):
 		case r == rowSpeed && (m.act.SetSpeed == nil || m.act.Spoken == nil || !m.act.Spoken()):
+		case r == rowScreen: // gone (Julia, Dec 11): the power button turns the screen off
 		case r == rowBluetooth && m.act.Bluetooth == nil:
 		case r == rowSync && m.act.SyncPC == nil:
 		default:
 			m.visible = append(m.visible, r)
 		}
 	}
-	m.open, m.focus = true, rowSleep
+	m.open, m.focus, m.top = true, rowSleep, 0
 	for i := range m.k {
 		m.k[i].Set(0)
 	}
@@ -252,16 +257,49 @@ func (m *Menu) Draw(u *ui.Context) {
 		return
 	}
 	m.refresh(u.Now)
-	h := padTop + u.LineHeight(title) + 20 + float32(len(m.visible)*widgets.SettingHeight) + padTop
-	p := widgets.BeginPanel(u, h, shown)
+	// The panel sits above the hints, which cover the screen's foot; rows
+	// that don't fit scroll with the focus.
+	area := float32(theme.ScreenH - widgets.HintsHeight)
+	head := padTop + u.LineHeight(title) + 8
+	const foot = 20
+	rowH := float32(widgets.SettingHeight)
+	room := area - 8 - head - foot
+	if float32(len(m.visible))*rowH > room {
+		rowH = compactRow // closer rows, so the whole menu fits where it can
+	}
+	fit := max(1, int(room/rowH))
+	rows := m.visible
+	if len(rows) > fit {
+		at := slices.Index(rows, m.focus)
+		if at < m.top {
+			m.top = at
+		}
+		if at >= m.top+fit {
+			m.top = at - fit + 1
+		}
+		m.top = max(0, min(m.top, len(rows)-fit))
+		rows = rows[m.top : m.top+fit]
+	}
+	h := head + float32(len(rows))*rowH + foot
+	p := widgets.BeginPanelIn(u, h, shown, area)
 	box := p.Box
 	y := box.Y + padTop
 	u.Text("Quick menu", title, box.X+40, y, theme.Paper)
-	y += u.LineHeight(title) + 20
-	for n, i := range m.visible {
-		row := gfx.Rect{X: box.X + padSide, Y: y, W: box.W - 2*padSide, H: widgets.SettingHeight}
-		widgets.DrawSetting(u, m.rows[i], row, float32(m.k[i].At(u.Now)), n == len(m.visible)-1)
-		y += widgets.SettingHeight
+	if len(rows) < len(m.visible) { // more rows above or below
+		ix := box.X + box.W - 40 - 28
+		if m.top+len(rows) < len(m.visible) {
+			u.Icon("down", 28, 2, false, ix, y+10, theme.PaperA(0.5))
+			ix -= 32
+		}
+		if m.top > 0 {
+			u.Icon("up", 28, 2, false, ix, y+10, theme.PaperA(0.5))
+		}
+	}
+	y += u.LineHeight(title) + 8
+	for n, i := range rows {
+		row := gfx.Rect{X: box.X + padSide, Y: y, W: box.W - 2*padSide, H: rowH}
+		widgets.DrawSetting(u, m.rows[i], row, float32(m.k[i].At(u.Now)), n == len(rows)-1)
+		y += rowH
 	}
 	p.End(u)
 	if m.open {
