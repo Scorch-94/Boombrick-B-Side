@@ -37,10 +37,26 @@ type Track struct {
 	// stream's address. A track with a stream and no file is a station: it
 	// plays live, has no length and can't seek.
 	StationID, Stream string
+	// PlexKey is a Plex song's id on its server. With no Path yet the song is
+	// still being fetched: playback waits on it as on a download, and
+	// Resolve, with its WaitKey, gives it its file.
+	PlexKey string
 }
 
-// Pending reports whether t is a song still downloading.
-func (t Track) Pending() bool { return t.Path == "" && t.VideoID != "" }
+// Pending reports whether t is a song still downloading or being fetched.
+func (t Track) Pending() bool { return t.Path == "" && (t.VideoID != "" || t.PlexKey != "") }
+
+// PlexPrefix starts a Plex song's WaitKey.
+const PlexPrefix = "plex:"
+
+// WaitKey names what a pending track waits for: a YouTube Music song's
+// video ID, or a Plex song's key after PlexPrefix.
+func (t Track) WaitKey() string {
+	if t.VideoID == "" && t.PlexKey != "" {
+		return PlexPrefix + t.PlexKey
+	}
+	return t.VideoID
+}
 
 // Streamed reports whether t is a Spotify track played as a stream.
 func (t Track) Streamed() bool { return t.Path == "" && t.SpotifyID != "" }
@@ -252,7 +268,7 @@ func Switches(spotifyOn, youtubeOn, radioOn, copies func() bool) Gate {
 		switch {
 		case t.Streamed() && !spotifyOn() && !copies():
 			return "Spotify", false
-		case t.Pending() && !youtubeOn():
+		case t.Pending() && t.VideoID != "" && !youtubeOn():
 			return "YouTube", false
 		case t.Live() && !radioOn():
 			return "Radio", false
@@ -882,8 +898,8 @@ func (p *Player) Move(from, to int) {
 	p.editedLocked()
 }
 
-// Resolve gives the queue's entries waiting for videoID's download their
-// file. Playback waiting on one starts it, or cues it when the queue was
+// Resolve gives the queue's entries waiting for videoID's download (any
+// pending track's WaitKey) their file. Playback waiting on one starts it, or cues it when the queue was
 // restored and hasn't been played; one due next is primed.
 func (p *Player) Resolve(videoID, path string) {
 	if path == "" {
@@ -893,7 +909,7 @@ func (p *Player) Resolve(videoID, path string) {
 	defer p.mu.Unlock()
 	found := false
 	for i := range p.queue {
-		if t := &p.queue[i]; t.Pending() && t.VideoID == videoID {
+		if t := &p.queue[i]; t.Pending() && t.WaitKey() == videoID {
 			t.Path, found = path, true
 		}
 	}
@@ -902,7 +918,7 @@ func (p *Player) Resolve(videoID, path string) {
 	}
 	p.version++
 	switch {
-	case p.waiting && p.queue[p.order[p.pos]].VideoID == videoID:
+	case p.waiting && p.queue[p.order[p.pos]].WaitKey() == videoID:
 		if p.cued {
 			p.cueLocked()
 		} else {
@@ -923,7 +939,7 @@ func (p *Player) Drop(videoID string) int {
 		return 0
 	}
 	cur := p.queue[p.order[p.pos]]
-	waitedOn := p.waiting && cur.Pending() && cur.VideoID == videoID
+	waitedOn := p.waiting && cur.Pending() && cur.WaitKey() == videoID
 	n := 0
 	removedCur := false
 	cued := p.cued
@@ -943,7 +959,7 @@ func (p *Player) Drop(videoID string) int {
 		p.cueLocked()
 	}
 	for i := len(p.order) - 1; i >= 0; i-- {
-		if t := p.queue[p.order[i]]; !t.Pending() || t.VideoID != videoID {
+		if t := p.queue[p.order[i]]; !t.Pending() || t.WaitKey() != videoID {
 			continue
 		}
 		removedCur = removedCur || i == p.pos

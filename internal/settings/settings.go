@@ -71,6 +71,7 @@ const (
 	SpotifyOn = "integrations.spotify"
 	YouTubeOn = "integrations.youtube"
 	RadioOn   = "integrations.radio"
+	PlexOn    = "integrations.plex"
 	// The top tabs' switches: a tab switched off is hidden, and nothing
 	// else changes; its integration, if any, works on as before.
 	TabSpotify    = "tabs.spotify"
@@ -79,6 +80,7 @@ const (
 	TabYouTube    = "tabs.youtube"
 	TabDownloads  = "tabs.downloads"
 	TabRadio      = "tabs.radio"
+	TabPlex       = "tabs.plex"
 )
 
 // The Library's album views.
@@ -116,6 +118,7 @@ var Defaults = map[string]string{
 	SpotifyOn:        "true",
 	YouTubeOn:        "true",
 	RadioOn:          "true",
+	PlexOn:           "true",
 	HomeContinue:     "true",
 	HomeEpisodes:     "true",
 	HomeBooks:        "true",
@@ -136,6 +139,7 @@ var Defaults = map[string]string{
 	TabYouTube:       "true",
 	TabDownloads:     "true",
 	TabRadio:         "true",
+	TabPlex:          "true",
 }
 
 // Settings keeps the table in memory and writes changes behind the caller.

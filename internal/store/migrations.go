@@ -198,6 +198,8 @@ var migrations = []string{
 		day TEXT PRIMARY KEY,
 		ms  INTEGER NOT NULL
 	) WITHOUT ROWID`,
+	// A Plex song in the queue: its key on the server, fetched or still to be.
+	`ALTER TABLE queue ADD COLUMN plex_key TEXT NOT NULL DEFAULT ''`,
 }
 
 func migrate(db *sql.DB) error {

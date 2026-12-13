@@ -33,13 +33,14 @@ const (
 	TabYouTube
 	TabDownloads
 	TabRadio
+	TabPlex
 	TabCount
 )
 
-var tabNames = [TabCount]string{"Home", "Library", "Spotify", "Podcasts", "Audiobooks", "YouTube", "Downloads", "Radio"}
+var tabNames = [TabCount]string{"Home", "Library", "Spotify", "Podcasts", "Audiobooks", "YouTube", "Downloads", "Radio", "Plex"}
 
 // allTabs is every tab, shown when u.Tabs.Shown is nil.
-var allTabs = []int{TabHome, TabLibrary, TabSpotify, TabPodcasts, TabAudiobooks, TabYouTube, TabDownloads, TabRadio}
+var allTabs = []int{TabHome, TabLibrary, TabSpotify, TabPodcasts, TabAudiobooks, TabYouTube, TabDownloads, TabRadio, TabPlex}
 
 // TabName is the name tab id shows.
 func TabName(id int) string { return tabNames[id] }
