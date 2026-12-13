@@ -129,7 +129,7 @@ func extinfLine(d time.Duration, artist, title string) string {
 
 // csvHead is the header Boombrick writes a .csv playlist with: names
 // parseCSV knows.
-var csvHead = []string{"Track name", "Artist name(s)", "Album name", "Duration (ms)", "Spotify ID", "Path", "Playlist name"}
+var csvHead = []string{"Track name", "Artist name(s)", "Album name", "Duration (ms)", "Spotify ID", "Path", "Playlist name", "ISRC"}
 
 // saveCSV writes pl's file again: the rows of the file's other playlists as
 // they were, then pl's under the name as, unless drop.
@@ -184,7 +184,7 @@ func csvRecord(r csvRow) []string {
 	if r.duration > 0 {
 		ms = strconv.FormatInt(r.duration.Milliseconds(), 10)
 	}
-	return []string{r.title, r.artist, r.album, ms, r.spotifyID, r.path, r.playlist}
+	return []string{r.title, r.artist, r.album, ms, r.spotifyID, r.path, r.playlist, r.isrc}
 }
 
 // Rename calls pl name: its file takes the name, or in a .csv holding

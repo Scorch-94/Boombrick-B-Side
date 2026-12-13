@@ -167,7 +167,8 @@ type Options struct {
 	// background.
 	Background func() error
 	// Hold holds the download queue while YouTube is switched off, and
-	// ImportOn switches the importer, on while Spotify and YouTube both are.
+	// ImportOn switches the importer, on while YouTube is: it finds Spotify
+	// playlists' songs and .csv playlists' songs not found.
 	// The app calls them as it starts and each time a switch changes.
 	Hold     func(on bool)
 	ImportOn func(on bool)
@@ -535,6 +536,9 @@ func New(opts Options) (*App, error) {
 	}
 	if opts.MusicDir != "" {
 		browse.Edits = playlistEdits{a}
+		if a.env != nil && a.env.Import != nil {
+			browse.FindWanted = a.findWanted
+		}
 		a.nowPlaying.SetAddToPlaylist(func() {
 			t := a.player.State().Track
 			if _, ok := browse.EntryOf(t); !ok {

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/ujjwal313/boombrick/internal/library"
 	"github.com/ujjwal313/boombrick/internal/player"
 	spotifyscreen "github.com/ujjwal313/boombrick/internal/screens/spotify"
 	keys "github.com/ujjwal313/boombrick/internal/settings"
@@ -87,6 +88,23 @@ func (a *App) importPlaylist(p spotify.Playlist) {
 		return
 	}
 	a.Push(spotifyscreen.NewReview(a.env, []spotify.Playlist{p}, true))
+}
+
+// findWanted looks for a .csv playlist's songs not found on YouTube Music,
+// at the import's review, as a Spotify playlist's are; what's downloaded
+// carries the row's import ID, so the playlist finds it after the scan.
+func (a *App) findWanted(pl *library.Playlist) {
+	if !a.env.CanImport() {
+		a.Toast("Connect to Wi-Fi, with YouTube on, to find songs")
+		return
+	}
+	ws := pl.Wanted()
+	ts := make([]spotify.Track, len(ws))
+	for i, w := range ws {
+		ts[i] = spotify.Track{ID: w.ID, Title: w.Title, Artists: w.Artists, Album: w.Album,
+			Duration: w.Duration.Milliseconds(), ISRC: w.ISRC}
+	}
+	a.Push(spotifyscreen.NewSongsReview(a.env, pl.ImportURI(), pl.Name, ts))
 }
 
 // signIn opens the sign-in on the Spotify tab, over anything open; with

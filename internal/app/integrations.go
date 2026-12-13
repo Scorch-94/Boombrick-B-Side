@@ -121,7 +121,7 @@ func (a *App) applySwitches() {
 		a.opts.Hold(!yt)
 	}
 	if a.opts.ImportOn != nil {
-		a.opts.ImportOn(sp && yt)
+		a.opts.ImportOn(yt)
 	}
 	screens.SetDownloads(slices.Contains(tabs, widgets.TabDownloads)) // "Open Downloads" only with the tab there
 	if a.opts.Player != nil {

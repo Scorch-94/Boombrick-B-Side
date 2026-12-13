@@ -62,9 +62,15 @@ type Candidate struct {
 // score is how surely YouTube Music song it is Spotify song t, from 0 to 1:
 // half for the length, three tenths for the title and a fifth for the
 // artist, halved for a word of another version.
+//
+// A song whose length isn't known, as a playlist file may leave out, has its
+// album stand in for it: the share of their words the albums have in common.
 func score(t spotify.Track, it ytmusic.Item) float64 {
-	s := 0.5*lengthScore(time.Duration(t.Duration)*time.Millisecond, it.Duration) +
-		0.3*titleScore(t.Title, it.Title) + 0.2*artistScore(t.Artists, it.Artist)
+	length := lengthScore(time.Duration(t.Duration)*time.Millisecond, it.Duration)
+	if t.Duration <= 0 && t.Album != "" && it.Album != "" {
+		length = titleScore(t.Album, it.Album)
+	}
+	s := 0.5*length + 0.3*titleScore(t.Title, it.Title) + 0.2*artistScore(t.Artists, it.Artist)
 	if otherVersion(t, it) {
 		s /= 2
 	}

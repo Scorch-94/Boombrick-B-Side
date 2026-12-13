@@ -2,6 +2,12 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.19]
+
+- Find a playlist's missing songs on YouTube Music. On a `.csv` playlist's page, Start looks for the songs you don't have on YouTube Music and downloads them, as the Spotify import does: sure matches download straight away, and you check the doubtful ones. This brings Apple Music playlists to the Brick: export them as a `.csv` with TuneMyMusic or Soundiiz, put the file in `Music/Playlists`, open the playlist and press Start. The playlist finds the downloaded songs after the next scan, even when YouTube Music names them differently. Spotify can be off; YouTube needs to be on.
+- `.csv` playlists: an `ISRC` column is read, for surer matches, and lengths in seconds or as `3:45`, besides milliseconds.
+- The Spotify import keeps matching with Spotify switched off, as long as YouTube is on.
+
 ## [v0.7.18]
 
 - Sync with PC: B-Side for PC can make the Brick match its library. On the PC, open Devices, then the Brick, then Make the Brick match this PC. It shows what would change first: the songs on the Brick that aren't in the PC's music folder, which are deleted from the Brick, and the PC's songs the Brick hasn't got, which are copied to the same folders on it. Nothing changes until you say so there. The Brick's sync page shows each song as it goes, and the library updates when it's done. Keep the page open until then. Needs B-Side for PC pc-29 or newer.
