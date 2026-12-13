@@ -61,14 +61,14 @@ func StationArt(name, logo string) widgets.ArtSpec {
 var LikedArt = widgets.ArtSpec{Hue: 330, Variant: 2, Glyph: "♥"}
 
 // TrackArt is the art of a queued track's album: a streamed track's from its
-// cover link. A station's is its logo.
+// cover link, as is a Plex song's. A station's is its logo.
 func TrackArt(t player.Track) widgets.ArtSpec {
 	if t.Live() {
 		return StationArt(t.Title, t.Cover)
 	}
 	s := widgets.SpecFor(t.Album)
 	s.Cover = media.Cover{Artist: t.AlbumArtist, Album: t.Album, Path: t.Path}
-	if t.Streamed() && t.Cover != "" {
+	if (t.Streamed() || t.PlexKey != "") && t.Cover != "" {
 		s.Cover = media.Cover{URL: t.Cover}
 	}
 	return s

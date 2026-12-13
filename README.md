@@ -38,6 +38,7 @@ The screenshots above are of the original Boombrick; those below show what B-Sid
 - **Function buttons:** the Brick's two lit F1 and F2 buttons each do what you pick in Settings: play or pause, next or previous track, back or forward 30 seconds, shuffle, repeat, sleep timer, screen off, add to playlist, Now Playing, go to the album or artist of the song playing, shuffle all songs, playback speed, lyrics, the queue, lock and unlock the buttons, search, the Bluetooth devices list, or reconnect the Bluetooth device used last. In an audiobook, next and previous go by chapter. Pressing both together, tapping either twice, and holding either half a second can each have an action of their own. They're all set in Settings → **Function keys**, with a tab for F1, F2 and F1 + F2 (L1 and R1 go between them), each with its single press, double press and long press. **Lock buttons with the screen off** stops any button doing anything with the screen off, so nothing skips in a pocket; Power turns the screen back on, and headphone buttons still work. Whatever press is set to Lock / unlock still works while locked, so the same press unlocks and locks the buttons with the screen off, and a quiet two-note sound says which: rising to unlock, falling to lock. A lock in the status bar shows when it's on. **D-pad skips with the screen off** has Left and Right go to the previous and next track with the screen off, as L1 and R1 do, unless the buttons are locked.<br><img src=".github/resources/screenshots/b-side/function-keys.png" width="420" alt="Settings → Function keys, choosing F1's single press">
 - **Bluetooth devices:** connect and disconnect the headphones, speakers and controllers paired in NextUI from the quick menu, without leaving B-Side; see [Bluetooth headphones](#bluetooth-headphones).<br><img src=".github/resources/screenshots/b-side/bluetooth-devices.png" width="420" alt="The Bluetooth devices list">
 - **Save power with the screen off:** a setting that puts the CPU in NextUI's power-save mode while the screen is off. It runs at up to 1.2 GHz rather than 1.8 GHz and speeds up more slowly, and goes back to normal when the screen comes on or you quit. Play, pause and skip may react a little later with the screen off.
+- **Plex:** a Plex tab plays the music on your Plex Media Server, at home or away: through your own address (a domain set in Plex's Custom server access URLs) or Plex's Remote Access. Sign in once with a code at plex.tv/link, then browse its albums, recently added, artists and playlists, or search them. Songs are fetched as they play, the next ones ahead, and kept on the card, so they play on offline. [More below](#plex).
 - **Sync with PC:** Sync with PC in the quick menu (Menu) syncs the Brick with B-Side for PC over Wi-Fi: play counts, listening time, playlists both ways, audiobook places, and the songs you downloaded on the Brick copied to the PC. [More below](#sync-with-pc).
 - **Hotkeys:** Menu + volume sets the screen's brightness; Menu + Start quits.
 - **Album view setting:** the Library's albums as a 4 × 2 grid (the default), three across with big covers as in the original, or a list.<br><img src=".github/resources/screenshots/b-side/album-view.png" width="420" alt="The Library's albums in a 4 × 2 grid">
@@ -158,6 +159,20 @@ To make the Brick's music the same as the PC's, open the Brick on the PC's Devic
 
 The Brick listens on the network (UDP port 47123 and TCP port 47124) only while the page is open, and answers only PCs paired with its code.
 
+## Plex
+
+The Plex tab plays your music from a [Plex Media Server](https://www.plex.tv):
+
+1. On the Plex tab, press A. The Brick shows a code and a QR code.
+2. On your phone, scan the QR code, or go to plex.tv/link and enter the code, signed in to your Plex account.
+3. The Brick finds your server by itself and lists its music libraries.
+
+B-Side tries every address Plex knows for your server and uses the best that answers: the one at home first, then one over the internet, then Plex's relay. To reach it through your own domain (such as `https://music.example.com`, behind a reverse proxy with HTTPS), add that address to the server's **Settings → Network → Custom server access URLs**; B-Side picks it up from your account. Plex's own Remote Access works too. The address that worked is kept, so the tab opens straight away next time.
+
+L2 and R2 go between Albums, Recently added, Artists and Playlists. A opens an album, artist or playlist, or plays from the song you're on; Y adds a song to the queue; X searches artists, albums and songs; Select shows the account and signs out.
+
+Each song is fetched whole before it plays, the one you chose first, then the two after it, and the next while one plays, so songs follow each other without a gap once they're fetched. Now Playing shows how far the fetch has got. Songs are kept in B-Side's own folder on the card, not in `Music`, up to 2 GB; past that, the ones played longest ago go (never ones played in the last six hours). Songs kept play without Wi-Fi. Songs in a format the Brick can't play (Ogg Vorbis, WAV, ALAC and the like) are turned into 320 kbps MP3s by the server as they're fetched. Signing out deletes the songs kept. Settings → Integrations switches Plex off.
+
 ## Bluetooth headphones
 
 Headphones and speakers connected in NextUI's settings control playback, with the screen on or off and in background play: play/pause, next and previous play, pause and skip, and on a podcast episode skip 30 seconds back and on. On AirPods and Beats these are the taps you've set for each earbud. B-Side registers with the Brick's Bluetooth service as the media player, so headphones know whether music is playing, as their pause on taking an earbud out needs, and can show the song's title and artist.
@@ -175,7 +190,7 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | D-pad | Move |
 | A | Play or open |
 | B | Back |
-| X | Add to a playlist (Now Playing, album and playlist pages); import the song (a Spotify playlist's or album's page); download (YouTube Music); search (Library, Spotify); start a book over (Audiobooks); move a section (Settings → Home sections) |
+| X | Add to a playlist (Now Playing, album and playlist pages); import the song (a Spotify playlist's or album's page); download (YouTube Music); search (Library, Spotify, Plex); start a book over (Audiobooks); move a section (Settings → Home sections) |
 | A (Settings → Library) | Delete the song or album, after a dialog |
 | X (Settings → Library) | Search |
 | Y | Add to the queue; on Now Playing, lyrics, or an audiobook's chapters |
@@ -184,9 +199,9 @@ If a button doesn't seem to do anything, each command that arrives is written to
 | D-pad Up (Now Playing) | Shuffle on or off |
 | D-pad Down (Now Playing) | Step repeat: off, all, one |
 | L1, R1 | Switch tabs; on Now Playing, previous and next track, or chapter in an audiobook |
-| L2, R2 | Filters in the Library, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
+| L2, R2 | Filters in the Library, Plex, YouTube Music and Spotify search; on Now Playing and Lyrics, 10 s back and on, or hold to rewind and fast-forward |
 | Start | Now Playing |
-| Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it; on a Spotify playlist's or album's page, import all its songs |
+| Select | Queue; on the Audiobooks tab, the book's chapters; on the Playlists filter, a new playlist; on a playlist's page, edit it; on a Spotify playlist's or album's page, import all its songs; on the Plex tab, the Plex account |
 | Menu | Quick menu: sleep timer, playback speed (audiobooks and podcasts), play in background, Bluetooth devices, Sync with PC, Settings, quit |
 | Menu, Menu (double tap) | Home tab, at its top |
 | Menu + Volume up, down | Brighter, dimmer: NextUI's levels 0 to 10, kept after you quit |
@@ -208,6 +223,7 @@ On the SD card:
 | Audiobooks | `Audiobooks/`: a file or a folder for each book |
 | Downloads | `Music/Boombrick/<Artist>/<Album>/`, shared with the original Boombrick |
 | Library, settings, covers, lyrics, downloader, Spotify sign-in | `.userdata/tg5040/Boombrick B-Side/` |
+| Plex sign-in, and the songs fetched from Plex | `.userdata/tg5040/Boombrick B-Side/plex/` |
 | PCs paired for Sync with PC, and the Brick's sync id | `.userdata/tg5040/Boombrick B-Side/bside-sync.json`, `bside-device.json` |
 | Log | `.userdata/tg5040/logs/Boombrick B-Side.txt` |
 

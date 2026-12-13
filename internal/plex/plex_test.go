@@ -31,7 +31,9 @@ func newFake(t *testing.T) *fakePlex {
 	mc := func(w http.ResponseWriter, ms ...map[string]any) {
 		js(w, map[string]any{"MediaContainer": map[string]any{"size": len(ms), "Metadata": ms}})
 	}
-	authed := func(r *http.Request) bool { return r.Header.Get("X-Plex-Token") == "srvtok" || r.URL.Query().Get("X-Plex-Token") == "srvtok" }
+	authed := func(r *http.Request) bool {
+		return r.Header.Get("X-Plex-Token") == "srvtok" || r.URL.Query().Get("X-Plex-Token") == "srvtok"
+	}
 	mux.HandleFunc("POST /api/v2/pins", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Plex-Client-Identifier") == "" {
 			http.Error(w, "no client", 400)

@@ -198,6 +198,8 @@ func source(t player.Track) media.Source {
 		return media.Radio
 	case t.Streamed():
 		return media.Spotify
+	case t.PlexKey != "" && t.VideoID == "":
+		return media.Plex
 	case t.Pending():
 		return media.YouTube
 	case t.VideoID != "":
@@ -243,7 +245,7 @@ func (n *NowPlaying) progress(s player.State) (float32, string, string) {
 	}
 	st, p := media.Queued, float32(0)
 	if n.downloads != nil {
-		st, p = n.downloads(s.Track.VideoID)
+		st, p = n.downloads(s.Track.WaitKey())
 	}
 	f, left := float32(0), "Waiting to download"
 	switch st {

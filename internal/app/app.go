@@ -162,6 +162,9 @@ type Options struct {
 	// Radio there is no Radio tab and no Radio switch.
 	Radio    *radio.Directory
 	Stations *radio.Stations
+	// Plex is the Plex account and its server's music. Without it there is
+	// no Plex tab and no Plex switch.
+	Plex Plex
 	// Background hands the music to the background player, and returns once
 	// it plays; the app then quits. Without it the quick menu has no Play in
 	// background.
@@ -334,9 +337,14 @@ type App struct {
 	statuses chan platform.Status // the latest status reading, for poll
 	lit      chan bool            // whether the screen is on, for the status reader
 	waits    chan player.Track    // the track playback has begun to wait on, for followDownloads
-	stop     chan struct{}        // closed by Close to end the status reader and followDownloads
-	reader   sync.WaitGroup       // which Close waits for
-	status   bool                 // a status reading has arrived
+	// plexWaits is the Plex song playback has begun to wait on, and plexNext
+	// the songs to fetch ahead, for followPlex.
+	plexWaits   chan player.Track
+	plexNext    chan []string
+	plexSkipped atomic.Bool    // a Plex song that couldn't be fetched was taken out of the queue
+	stop        chan struct{}  // closed by Close to end the status reader and followDownloads
+	reader      sync.WaitGroup // which Close waits for
+	status      bool           // a status reading has arrived
 
 	mu     sync.Mutex // guards closed against wake and Quit racing Close
 	closed bool
@@ -406,6 +414,8 @@ func New(opts Options) (*App, error) {
 		statuses:   make(chan platform.Status, 1),
 		lit:        make(chan bool, 1),
 		waits:      make(chan player.Track, 1),
+		plexWaits:  make(chan player.Track, 1),
+		plexNext:   make(chan []string, 1),
 		stop:       make(chan struct{}),
 		fade:       newAccentFade(theme.Fallback()),
 		dirty:      true,
@@ -479,7 +489,7 @@ func New(opts Options) (*App, error) {
 	if opts.Downloads != nil {
 		acts = ytActions{dl: opts.Downloads, p: a.player, toast: a.Toast, ix: func() *library.Index { return a.ix }}
 		dlTab = downloadsscreen.New(a, opts.Downloads)
-		a.nowPlaying.SetDownloads(opts.Downloads.State, opts.Downloads.Note)
+		a.nowPlaying.SetDownloads(a.downloadState, opts.Downloads.Note)
 		a.reader.Go(func() { a.followDownloads(opts.Downloads, opts.Player) })
 	}
 	if opts.YouTube != nil {
@@ -501,6 +511,15 @@ func New(opts Options) (*App, error) {
 	}
 	if opts.Radio != nil {
 		a.forward(opts.Radio.Ready(), &a.redraw)
+	}
+	var plexTab screens.Screen = &screens.Placeholder{Tab: widgets.TabPlex, Title: "Plex"}
+	if opts.Plex != nil && opts.Player != nil {
+		plexTab = a.plexTab()
+		a.forward(opts.Plex.Ready(), &a.redraw)
+		if opts.Downloads == nil {
+			a.nowPlaying.SetDownloads(a.downloadState, nil)
+		}
+		a.reader.Go(func() { a.followPlex(opts.Plex, opts.Player) })
 	}
 	if opts.Stations != nil {
 		a.forward(opts.Stations.Ready(), &a.redraw)
@@ -529,7 +548,8 @@ func New(opts Options) (*App, error) {
 		bookTab,
 		ytTab,
 		dlTab,
-		a.radioTab())
+		a.radioTab(),
+		plexTab)
 	if a.expired != nil {
 		a.shell.alert = a.expired
 	}
@@ -901,6 +921,9 @@ func (a *App) poll() {
 	if a.skipped.Swap(false) {
 		a.Toast("Skipped a song that couldn’t download")
 	}
+	if a.plexSkipped.Swap(false) {
+		a.Toast("Skipped a song that couldn’t be fetched from Plex")
+	}
 	select {
 	case n := <-a.opts.Notices:
 		a.notice(n, time.Now())
@@ -910,11 +933,21 @@ func (a *App) poll() {
 		a.spotifyNews()
 	}
 	a.backgroundNews()
-	if st.Waiting && a.opts.Downloads != nil && (!l.Waiting || st.Track.VideoID != l.Track.VideoID) {
+	switch {
+	case !st.Waiting || l.Waiting && st.Track.WaitKey() == l.Track.WaitKey():
+	case st.Track.PlexKey != "" && st.Track.VideoID == "":
+		if a.opts.Plex != nil {
+			a.askPlex(st.Track)
+		}
+	case a.opts.Downloads != nil:
 		a.askFirst(st.Track)
 	}
 	if wantsPrefetch(st, l) {
 		a.prefetch(st)
+	}
+	if a.opts.Plex != nil && a.opts.Player != nil && st.Queued && (st.Track.WaitKey() != l.Track.WaitKey() ||
+		st.Track.Path != l.Track.Path || st.Version != l.Version) {
+		a.plexUpcoming()
 	}
 	a.followAccent(st, art || st.Track != l.Track || st.Queued != l.Queued, time.Now())
 	if st.Err != nil && l.Err == nil {

@@ -47,7 +47,7 @@ type Client struct {
 }
 
 func (c *Client) tv() string      { return cmp.Or(c.TV, "https://plex.tv") }
-func (c *Client) clients() string { return cmp.Or(c.Clients, "https://clients.plex.tv") }
+func (c *Client) clients() string { return cmp.Or(c.Clients, "https://plex.tv") }
 
 // header sets what Plex wants of every client.
 func (c *Client) header(h http.Header, token string) {
