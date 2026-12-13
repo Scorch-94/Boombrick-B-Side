@@ -102,3 +102,20 @@ func TestRank(t *testing.T) {
 		t.Fatalf("ranked again %+v", got)
 	}
 }
+
+// A playlist file's song without a length is sure when its album agrees, and
+// only worth asking about when it doesn't.
+func TestScoringWithoutLength(t *testing.T) {
+	t.Parallel()
+	row := spotify.Track{ID: "csv:abc", Title: "Sapphire", Artists: []string{"Ed Sheeran"}, Album: "Play"}
+	if s := score(row, song("v1", "Ed Sheeran", "Sapphire", "Play", dur(2, 59))); classify(s) != Matched {
+		t.Fatalf("same album scored %.2f", s)
+	}
+	if s := score(row, song("v2", "Ed Sheeran", "Sapphire", "Sapphire (Live)", dur(3, 20))); classify(s) == Matched {
+		t.Fatalf("another album scored %.2f", s)
+	}
+	noAlbum := spotify.Track{ID: "csv:def", Title: "Sapphire", Artists: []string{"Ed Sheeran"}}
+	if s := score(noAlbum, song("v1", "Ed Sheeran", "Sapphire", "Play", dur(2, 59))); classify(s) != Unsure {
+		t.Fatalf("without album or length scored %.2f", s)
+	}
+}

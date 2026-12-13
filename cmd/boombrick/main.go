@@ -198,7 +198,7 @@ func run(started time.Time) error {
 	// closes before the queue it fills.
 	im, err := importer.New(importer.Options{DB: db.DB, Search: ytc.Search, Get: dl.Get, State: dl.State,
 		Remove: dl.Remove, Online: online, Log: log,
-		Off: !prefs.Bool(settings.SpotifyOn) || !prefs.Bool(settings.YouTubeOn)})
+		Off: !prefs.Bool(settings.YouTubeOn)})
 	if err != nil {
 		return err
 	}

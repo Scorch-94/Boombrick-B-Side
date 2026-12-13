@@ -163,8 +163,9 @@ func TestSwitchingOffWhileBusySaysWhatFinishes(t *testing.T) {
 	if slices.Contains(a.ui.Tabs.Shown, widgets.TabSpotify) {
 		t.Fatal("the Spotify tab is still shown")
 	}
-	if got := (*imports)[len(*imports)-1]; got {
-		t.Fatal("the importer is on with Spotify off")
+	// The importer stays on with YouTube: it finds .csv playlists' songs too.
+	if got := (*imports)[len(*imports)-1]; !got {
+		t.Fatal("the importer is off with YouTube on")
 	}
 
 	q.setBusy(true)

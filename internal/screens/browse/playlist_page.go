@@ -26,11 +26,21 @@ type PlaylistPage struct {
 	before   []library.PlaylistEntry // the order before a move, for B to put back
 	from     int                     // where the song moving was
 	deleting bool                    // the delete dialog is open
+	wanted   int                     // the .csv's songs not found that can be looked for
 }
+
+// FindWanted looks for a .csv playlist's songs that aren't in the library on
+// YouTube Music, to download them, as a Spotify import does. The app sets it
+// where importing is set up; nil offers nothing. Start on the playlist's
+// page calls it.
+var FindWanted func(pl *library.Playlist)
+
+// findable reports whether Start looks for the playlist's songs not found.
+func (pg *PlaylistPage) findable() bool { return FindWanted != nil && pg.wanted > 0 && !pg.editing }
 
 // NewPlaylistPage opens playlist pl.
 func NewPlaylistPage(nav screens.Nav, p Player, pl *library.Playlist) *PlaylistPage {
-	return &PlaylistPage{AlbumPage: playlistPage(nav, p, pl), pl: pl}
+	return &PlaylistPage{AlbumPage: playlistPage(nav, p, pl), pl: pl, wanted: len(pl.Wanted())}
 }
 
 var (
@@ -38,13 +48,19 @@ var (
 	movingHints = []widgets.Hint{{Key: "▲ ▼", Label: "Move"}, {Key: "A", Label: "Drop here"}, {Key: "B", Label: "Put back"}}
 	deleteHints = []widgets.Hint{{Key: "A", Label: "Delete"}, {Key: "B", Label: "Cancel"}}
 	listHints   = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Queue"}, {Key: "X", Label: "Add to playlist"}, {Key: "Select", Label: "Edit"}}
+	// With songs not found to look for, Start finds them on YouTube Music.
+	findHints = []widgets.Hint{{Key: "A", Label: "Play"}, {Key: "Y", Label: "Queue"}, {Key: "Select", Label: "Edit"}, {Key: "Start", Label: "Find missing"}}
 )
 
 // editable reports whether the page can edit its playlist.
 func (pg *PlaylistPage) editable() bool { return Edits != nil && pg.pl.Editable() }
 
-// Claims Select, to edit, and while editing Start, to delete.
+// Claims Select, to edit, and while editing Start, to delete; with songs
+// not found to look for, Start finds them.
 func (pg *PlaylistPage) Claims(b input.Button) bool {
+	if b == input.Start && pg.findable() {
+		return true
+	}
 	return pg.editable() && (b == input.Select || pg.editing && b == input.Start)
 }
 
@@ -80,6 +96,12 @@ func (pg *PlaylistPage) Handle(ev input.Event, now time.Time) bool {
 	if !pg.editing {
 		if press && ev.Button == input.Select && pg.editable() {
 			pg.editing = true
+			return true
+		}
+		if ev.Button == input.Start && pg.findable() {
+			if press {
+				FindWanted(pg.pl)
+			}
 			return true
 		}
 		return pg.AlbumPage.Handle(ev, now)
@@ -185,6 +207,8 @@ func (pg *PlaylistPage) Draw(u *ui.Context) {
 		pg.bar = movingHints
 	case pg.editing:
 		pg.bar = editHints
+	case pg.findable():
+		pg.bar = findHints
 	case pg.editable():
 		pg.bar = listHints
 	}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ujjwal313/boombrick/internal/importer"
+	"github.com/ujjwal313/boombrick/internal/library"
 	"github.com/ujjwal313/boombrick/internal/platform/input"
 	"github.com/ujjwal313/boombrick/internal/screens"
 	"github.com/ujjwal313/boombrick/internal/spotify"
@@ -76,6 +77,15 @@ func NewSongReview(e *Env, t spotify.Track) *Review {
 	pl := spotify.Playlist{URI: "spotify:track:" + t.ID, Name: t.Title, Cover: t.Cover}
 	r := NewReview(e, []spotify.Playlist{pl}, true)
 	r.songs = map[string][]spotify.Track{pl.URI: {t}}
+	return r
+}
+
+// NewSongsReview imports songs ts, from somewhere other than Spotify, as
+// import uri called name, as a .csv playlist's songs not found are: their
+// lengths are compared with the playlist's rather than Spotify's.
+func NewSongsReview(e *Env, uri, name string, ts []spotify.Track) *Review {
+	r := NewReview(e, []spotify.Playlist{{URI: uri, Name: name}}, true)
+	r.songs = map[string][]spotify.Track{uri: ts}
 	return r
 }
 
@@ -182,19 +192,27 @@ func rowOf(it importer.Item) reviewRow {
 }
 
 // matchDetail says a match's length, and how it differs from the Spotify
-// song's: "4:08 · exact length", "6:12 · 1:42 longer than Spotify".
+// song's: "4:08 · exact length", "6:12 · 1:42 longer than Spotify". For a
+// playlist file's song it compares with the file's length, and without one
+// names the match's album.
 func matchDetail(t spotify.Track, s ytmusic.Song) string {
 	d := screens.Clock(s.Duration)
 	diff := s.Duration - time.Duration(t.Duration)*time.Millisecond
+	than := "Spotify"
+	if library.IsImportID(t.ID) {
+		than = "the playlist"
+	}
 	switch {
+	case t.Duration <= 0 && s.Album != "" && library.IsImportID(t.ID):
+		return d + " · " + s.Album
 	case t.Duration <= 0 || s.Duration <= 0:
 		return d
 	case diff.Abs() <= 2*time.Second:
 		return d + " · exact length"
 	case diff > 0:
-		return d + " · " + screens.Clock(diff) + " longer than Spotify"
+		return d + " · " + screens.Clock(diff) + " longer than " + than
 	}
-	return d + " · " + screens.Clock(-diff) + " shorter than Spotify"
+	return d + " · " + screens.Clock(-diff) + " shorter than " + than
 }
 
 // Handle decides on the focused song: A uses its match, X shows the others,
