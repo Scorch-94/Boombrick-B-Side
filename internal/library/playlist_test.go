@@ -345,3 +345,50 @@ func TestDuplicates(t *testing.T) {
 		t.Fatal("a nil index")
 	}
 }
+
+// A .csv's songs not found are wanted, each once, with their ISRC and
+// length; one an import downloaded, tagged with the row's import ID, is the
+// playlist's whatever it is called.
+func TestWantedCSVSongs(t *testing.T) {
+	music := t.TempDir()
+	dir := filepath.Join(music, PlaylistDir)
+	os.MkdirAll(dir, 0o755)
+	csvText := "Playlist name,Track name,Artist name,Album,ISRC,Duration\n" +
+		"Road trip,Sapphire,Ed Sheeran,Play,gbahs2500262,2:59\n" +
+		"Road trip,Sapphire,Ed Sheeran,Play,GBAHS2500262,2:59\n" +
+		"Road trip,Stan,Eminem; Dido,The Marshall Mathers LP,,404\n"
+	os.WriteFile(filepath.Join(dir, "apple.csv"), []byte(csvText), 0o644)
+
+	lists := ReadPlaylists(music, NewIndex(nil))
+	if len(lists) != 1 || lists[0].Missing != 3 {
+		t.Fatalf("playlists %+v", lists)
+	}
+	ws := lists[0].Wanted()
+	if len(ws) != 2 || ws[0].ISRC != "GBAHS2500262" || ws[0].Duration != 179*time.Second ||
+		ws[1].Duration != 404*time.Second || !slices.Equal(ws[1].Artists, []string{"Eminem", "Dido"}) ||
+		!IsImportID(ws[0].ID) || ws[0].ID == ws[1].ID {
+		t.Fatalf("wanted %+v", ws)
+	}
+	if uri := lists[0].ImportURI(); uri != ImportPrefix+filepath.Join(dir, "apple.csv")+"#Road trip" {
+		t.Fatalf("uri %q", uri)
+	}
+
+	// YouTube Music's copy has another title; the import ID finds it.
+	ix := NewIndex([]Album{{Artist: "Ed Sheeran", Title: "Play", Tracks: []Track{{Path: filepath.Join(music, "Boombrick/sapphire.opus"),
+		Title: "Sapphire (Official Audio)", Artist: "Ed Sheeran", Album: "Play", Duration: 179 * time.Second, SpotifyID: ws[0].ID}}}})
+	lists = ReadPlaylists(music, ix)
+	if lists[0].Missing != 1 || len(lists[0].Songs) != 2 || len(lists[0].Wanted()) != 1 {
+		t.Fatalf("after the download: %+v", lists[0])
+	}
+}
+
+func TestParseLength(t *testing.T) {
+	for in, want := range map[string]time.Duration{
+		"": 0, "x": 0, "-3": 0, "245": 245 * time.Second, "245.5": 245500 * time.Millisecond,
+		"179082": 179082 * time.Millisecond, "3:45": 225 * time.Second, "1:02:03": 3723 * time.Second, "3:x": 0,
+	} {
+		if got := parseLength(in); got != want {
+			t.Errorf("parseLength(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

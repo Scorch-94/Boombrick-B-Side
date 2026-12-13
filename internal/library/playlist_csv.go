@@ -24,6 +24,7 @@ type csvRow struct {
 	artist    string        // as written, for showing
 	artists   []string      // each artist, to match by
 	duration  time.Duration // 0 if not given
+	isrc      string        // "" if not given
 	path      string
 	playlist  string // "" when the file doesn't say
 }
@@ -35,7 +36,8 @@ var csvColumns = map[string][]string{
 	"title":    {"track name", "title", "track", "name", "song", "song name", "track title"},
 	"artist":   {"artist name(s)", "artist name", "artists", "artist", "artist(s)"},
 	"album":    {"album name", "album", "album title"},
-	"duration": {"duration (ms)", "duration_ms", "duration ms"},
+	"duration": {"duration (ms)", "duration_ms", "duration ms", "duration", "length", "time"},
+	"isrc":     {"isrc", "track isrc"},
 	"path":     {"path", "file", "location", "filename", "file path"},
 	"playlist": {"playlist name", "playlist"},
 }
@@ -85,12 +87,40 @@ func parseCSV(data []byte) []csvRow {
 		}
 		row.spotifyID = spotifyTrack(field(rec, "uri"))
 		row.artist, row.artists = splitArtists(field(rec, "artist"))
-		if ms, err := strconv.ParseInt(field(rec, "duration"), 10, 64); err == nil && ms > 0 {
-			row.duration = time.Duration(ms) * time.Millisecond
-		}
+		row.duration = parseLength(field(rec, "duration"))
+		row.isrc = strings.ToUpper(field(rec, "isrc"))
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// parseLength is a song's length as a .csv gives it: milliseconds, as
+// Exportify writes, seconds, or a clock ("3:45", "1:02:03"); 0 if it isn't
+// one. A bare number under ten thousand is taken as seconds, as no song is
+// shorter than ten seconds in milliseconds but plenty are in seconds.
+func parseLength(s string) time.Duration {
+	if s == "" {
+		return 0
+	}
+	if strings.Contains(s, ":") {
+		var d time.Duration
+		for _, part := range strings.Split(s, ":") {
+			n, err := strconv.Atoi(part)
+			if err != nil || n < 0 {
+				return 0
+			}
+			d = d*60 + time.Duration(n)
+		}
+		return d * time.Second
+	}
+	n, err := strconv.ParseFloat(s, 64)
+	switch {
+	case err != nil || n <= 0:
+		return 0
+	case n < 10000:
+		return time.Duration(n * float64(time.Second))
+	}
+	return time.Duration(n) * time.Millisecond
 }
 
 // spotifyTrack is the track ID in a Spotify URI ("spotify:track:…"), link
@@ -188,6 +218,12 @@ func newSongMatcher(ix *Index) *songMatcher {
 func (m *songMatcher) match(row csvRow) *Track {
 	if row.spotifyID != "" {
 		if t := m.ix.Spotify(row.spotifyID); t != nil {
+			return t
+		}
+	} else if row.title != "" {
+		// A song the import found on YouTube Music for this row carries
+		// the row's import ID, whatever YouTube Music called it.
+		if t := m.ix.Spotify(row.importID()); t != nil {
 			return t
 		}
 	}

@@ -8,6 +8,7 @@
   "release_filename": "Boombrick-B-Side-PakStore.zip",
   "changelog": {
     "v0.7.20": "New Plex tab: play your Plex server's music at home or away, through your own domain or Plex's Remote Access. Sign in with a code at plex.tv/link; browse albums, recently added, artists and playlists, or search. Songs are fetched as they play, the next ones ahead, and kept on the card to play offline.",
+    "v0.7.19": "Find a .csv playlist's missing songs on YouTube Music with Start on its page, as the Spotify import does: Apple Music playlists exported with TuneMyMusic or Soundiiz come to the Brick this way.",
     "v0.7.15": "Lock / unlock works with the screen off: the same press unlocks the buttons and locks them again, without turning the screen on, with a quiet sound rising as they unlock and falling as they lock.",
     "v0.7.14": "The LEDs go back to your own light settings when you unplug with B-Side open, rather than staying green. Spotify playlist and album pages, Latest releases included, match the Library's: no Play or Shuffle buttons, and Select imports them all. Spotify search works like the Library's: All, Songs, Albums and Artists beside the keyboard, L2 and R2 going round them. A setting has the D-pad skip tracks with the screen off, and another slows the CPU then to save battery.",
     "v0.7.13": "Spotify search is now Boombrick's own: the top songs as you type, Songs, Albums and Artists with L2 and R2, artist pages, and X to import a song. A lightning bolt on the battery icon shows when the Brick is charging.",

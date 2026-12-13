@@ -133,7 +133,7 @@ func (a *App) integrations() []settingsscreen.Integration {
 // Home's rows. Switching on takes effect at once; switching off starts
 // nothing new, and what is under way finishes.
 func (a *App) applySwitches() {
-	sp, yt := a.spotifyOn(), a.youtubeOn()
+	yt := a.youtubeOn()
 	tabs := slices.DeleteFunc(a.tabsAllowed(), func(t int) bool {
 		k, ok := tabKeys[t]
 		return ok && !a.tabOn(k)
@@ -144,7 +144,7 @@ func (a *App) applySwitches() {
 		a.opts.Hold(!yt)
 	}
 	if a.opts.ImportOn != nil {
-		a.opts.ImportOn(sp && yt)
+		a.opts.ImportOn(yt)
 	}
 	screens.SetDownloads(slices.Contains(tabs, widgets.TabDownloads)) // "Open Downloads" only with the tab there
 	if a.opts.Player != nil {
