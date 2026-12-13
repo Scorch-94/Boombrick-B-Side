@@ -18,6 +18,7 @@ var badges = map[media.Source]struct{ icon, label string }{
 	media.Downloaded: {"circledown", "Downloaded"},
 	media.Local:      {"folder", "Local"},
 	media.Radio:      {"radio", "Radio"},
+	media.Plex:       {"server", "Plex"},
 }
 
 // BadgeWidth measures a source badge.

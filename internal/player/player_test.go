@@ -956,6 +956,37 @@ func TestAPendingTrackWaitsForItsDownload(t *testing.T) {
 	eventually(t, "the next primed", func() bool { return slices.Contains(f.log(), "/m/b.flac") })
 }
 
+func TestAPlexSongWaitsUntilFetched(t *testing.T) {
+	p, f := newPlayer(t, map[string]int64{"/c/30.flac": long, "/m/b.flac": short})
+	p.Play([]Track{{PlexKey: "30", Title: "One"}, {Path: "/m/b.flac"}}, 0)
+	st := p.State()
+	if !st.Waiting || !st.Track.Pending() || st.Track.WaitKey() != "plex:30" {
+		t.Fatalf("state %+v", st)
+	}
+	p.Resolve("30", "/c/30.flac") // a video ID, not the Plex song
+	time.Sleep(20 * time.Millisecond)
+	if len(f.log()) != 0 {
+		t.Fatalf("opened %q", f.log())
+	}
+	p.Resolve("plex:30", "/c/30.flac")
+	eventually(t, "it plays", func() bool { s := p.State(); return s.Playing && s.Track.Path == "/c/30.flac" })
+	p.Play([]Track{{PlexKey: "31"}, {Path: "/m/b.flac"}}, 0)
+	if n := p.Drop("plex:31"); n != 1 {
+		t.Fatalf("dropped %d", n)
+	}
+	eventually(t, "b plays", func() bool { s := p.State(); return s.Playing && s.Track.Path == "/m/b.flac" })
+}
+
+func TestYouTubeOffDoesntHoldPlexSongs(t *testing.T) {
+	g := Switches(func() bool { return true }, func() bool { return false }, func() bool { return true }, func() bool { return false })
+	if _, ok := g(Track{PlexKey: "30"}); !ok {
+		t.Fatal("a Plex song was refused with YouTube off")
+	}
+	if off, ok := g(Track{VideoID: "v"}); ok || off != "YouTube" {
+		t.Fatal("a YouTube song was let through with YouTube off")
+	}
+}
+
 func TestAPendingNextIsPrimedWhenItLands(t *testing.T) {
 	p, f := newPlayer(t, map[string]int64{"/m/a.flac": long, "/m/v2.opus": long})
 	p.Play([]Track{{Path: "/m/a.flac"}, {VideoID: "v2"}}, 0)

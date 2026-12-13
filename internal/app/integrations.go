@@ -14,6 +14,7 @@ const (
 	spotifyName = "Spotify"
 	youtubeName = "YouTube"
 	radioName   = "Radio"
+	plexName    = "Plex"
 )
 
 // spotifyOn and youtubeOn read the integrations' switches; without Prefs both
@@ -24,6 +25,21 @@ func (a *App) youtubeOn() bool { return a.opts.Prefs == nil || a.opts.Prefs.Bool
 // radioOn is whether Radio is there and its switch is on.
 func (a *App) radioOn() bool {
 	return a.opts.Radio != nil && (a.opts.Prefs == nil || a.opts.Prefs.Bool(keys.RadioOn))
+}
+
+// plexOn is whether Plex is there and its switch is on.
+func (a *App) plexOn() bool {
+	return a.opts.Plex != nil && (a.opts.Prefs == nil || a.opts.Prefs.Bool(keys.PlexOn))
+}
+
+// tabsAllowed is the tabs the integrations' switches allow: shownTabs', and
+// Plex's with Plex.
+func (a *App) tabsAllowed() []int {
+	ids := shownTabs(a.spotifyOn(), a.youtubeOn(), a.radioOn())
+	if a.plexOn() {
+		ids = append(ids, widgets.TabPlex)
+	}
+	return ids
 }
 
 // shownTabs is the tabs shown with the switches as given: Home and the
@@ -53,6 +69,7 @@ var tabKeys = map[int]string{
 	widgets.TabYouTube:    keys.TabYouTube,
 	widgets.TabDownloads:  keys.TabDownloads,
 	widgets.TabRadio:      keys.TabRadio,
+	widgets.TabPlex:       keys.TabPlex,
 }
 
 // tabAbout is what the Top tabs page says of each tab.
@@ -63,11 +80,13 @@ var tabAbout = map[int]string{
 	widgets.TabYouTube:    "Search and download from YouTube Music",
 	widgets.TabDownloads:  "The download queue",
 	widgets.TabRadio:      "Internet radio stations",
+	widgets.TabPlex:       "Your music on your Plex server",
 }
 
 var tabIcons = map[int]string{
 	widgets.TabSpotify: "stream", widgets.TabPodcasts: "headphones", widgets.TabAudiobooks: "music",
 	widgets.TabYouTube: "circleplay", widgets.TabDownloads: "download", widgets.TabRadio: "radio",
+	widgets.TabPlex: "server",
 }
 
 // tabOn reads a tab's switch; without Prefs every tab shows.
@@ -77,7 +96,7 @@ func (a *App) tabOn(key string) bool { return a.opts.Prefs == nil || a.opts.Pref
 // integration allows, in the row's order. Switching one off only hides it.
 func (a *App) tabSwitches() []settingsscreen.Integration {
 	var ins []settingsscreen.Integration
-	for _, t := range shownTabs(a.spotifyOn(), a.youtubeOn(), a.radioOn()) {
+	for _, t := range a.tabsAllowed() {
 		if k, ok := tabKeys[t]; ok {
 			ins = append(ins, settingsscreen.Integration{Key: k, Name: widgets.TabName(t), Icon: tabIcons[t], About: tabAbout[t]})
 		}
@@ -101,6 +120,10 @@ func (a *App) integrations() []settingsscreen.Integration {
 		ins = append(ins, settingsscreen.Integration{Key: keys.RadioOn, Name: radioName, Icon: "radio",
 			About: "Stations from Radio Browser"})
 	}
+	if a.opts.Plex != nil {
+		ins = append(ins, settingsscreen.Integration{Key: keys.PlexOn, Name: plexName, Icon: "server",
+			About: "Stream your music from your Plex server"})
+	}
 	return ins
 }
 
@@ -110,8 +133,8 @@ func (a *App) integrations() []settingsscreen.Integration {
 // Home's rows. Switching on takes effect at once; switching off starts
 // nothing new, and what is under way finishes.
 func (a *App) applySwitches() {
-	sp, yt := a.spotifyOn(), a.youtubeOn()
-	tabs := slices.DeleteFunc(shownTabs(sp, yt, a.radioOn()), func(t int) bool {
+	yt := a.youtubeOn()
+	tabs := slices.DeleteFunc(a.tabsAllowed(), func(t int) bool {
 		k, ok := tabKeys[t]
 		return ok && !a.tabOn(k)
 	})

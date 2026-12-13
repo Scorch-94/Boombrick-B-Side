@@ -10,4 +10,5 @@ const (
 	Spotify
 	YouTube
 	Radio
+	Plex
 )

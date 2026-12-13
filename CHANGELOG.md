@@ -2,6 +2,10 @@
 
 All notable changes to Boombrick. Versions match the release tags.
 
+## [v0.7.20]
+
+- New Plex tab: play the music on your Plex Media Server, at home or away. Press A on the tab and enter the code it shows at plex.tv/link on your phone (or scan its QR code); the Brick then finds your server by itself. It uses the best address that answers: at home first, then over the internet, then Plex's relay. To use your own domain, add it to the server's Settings → Network → Custom server access URLs, and B-Side picks it up; Plex's Remote Access works too. L2 and R2 go between Albums, Recently added, Artists and Playlists; A opens or plays, Y queues a song, X searches artists, albums and songs, and Select shows the account, with Sign out. Each song is fetched whole as it plays, with the next two ahead, and kept on the card (up to 2 GB, the ones played longest ago going first), so songs play gapless once fetched and keep playing offline. Songs in formats the Brick can't play are turned into MP3s by the server. Plex can be switched off in Settings → Integrations, and its tab hidden in Settings → Top tabs.
+
 ## [v0.7.19]
 
 - Find a playlist's missing songs on YouTube Music. On a `.csv` playlist's page, Start looks for the songs you don't have on YouTube Music and downloads them, as the Spotify import does: sure matches download straight away, and you check the doubtful ones. This brings Apple Music playlists to the Brick: export them as a `.csv` with TuneMyMusic or Soundiiz, put the file in `Music/Playlists`, open the playlist and press Start. The playlist finds the downloaded songs after the next scan, even when YouTube Music names them differently. Spotify can be off; YouTube needs to be on.

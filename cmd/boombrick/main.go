@@ -35,6 +35,7 @@ import (
 	"github.com/ujjwal313/boombrick/internal/perf"
 	"github.com/ujjwal313/boombrick/internal/platform"
 	"github.com/ujjwal313/boombrick/internal/player"
+	"github.com/ujjwal313/boombrick/internal/plex"
 	"github.com/ujjwal313/boombrick/internal/radio"
 	"github.com/ujjwal313/boombrick/internal/release"
 	"github.com/ujjwal313/boombrick/internal/remote"
@@ -256,6 +257,16 @@ func run(started time.Time) error {
 		return err
 	}
 	defer kept.Close()
+
+	// Plex: the account and its server's music, and the songs fetched from
+	// it, kept with the data. It closes after the app, before the database.
+	px := plex.New(plex.Options{
+		Client:    &plex.Client{HTTP: web, Version: version.Version, Device: "TrimUI Brick"},
+		Dir:       filepath.Join(paths.Data, "plex"),
+		Supported: decode.Supported,
+		Log:       log,
+	})
+	defer px.Close()
 
 	notices := make(chan player.Notice, 8)
 	p := newPlayer(db.DB, prefs, sp, rc, online, log, func(n player.Notice) {
@@ -501,6 +512,7 @@ func run(started time.Time) error {
 		Spotify:      spLib,
 		Radio:        directory,
 		Stations:     kept,
+		Plex:         px,
 		Importer:     im,
 		Hold:         dl.SetHeld,
 		ImportOn:     im.SetEnabled,

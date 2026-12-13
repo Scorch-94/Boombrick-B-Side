@@ -319,3 +319,21 @@ func TestStationsAreKept(t *testing.T) {
 		t.Fatal("the station isn't live after loading")
 	}
 }
+
+func TestPlexSongsAreKept(t *testing.T) {
+	db := openDB(t)
+	s := player.Snapshot{Queue: []player.Track{
+		{Title: "One", Artist: "The Band", Cover: "https://h/photo", PlexKey: "30"},
+		{Path: "/cache/31.flac", Title: "Two", PlexKey: "31"},
+	}, Order: []int{0, 1}}
+	if err := Save(db, s); err != nil {
+		t.Fatal(err)
+	}
+	got, ok, err := Load(db)
+	if err != nil || !ok || !reflect.DeepEqual(got.Queue, s.Queue) {
+		t.Fatalf("loaded %+v, %v, %v", got, ok, err)
+	}
+	if !got.Queue[0].Pending() || got.Queue[1].Pending() {
+		t.Fatal("pending state lost")
+	}
+}
